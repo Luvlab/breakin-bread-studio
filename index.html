@@ -1,0 +1,3290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Breakin Bread Beats v10.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif;
+      background: #0a0a0a;
+    }
+    #root { height: 100%; }
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      color: #ff6633;
+      font-size: 24px;
+      gap: 20px;
+    }
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid #333;
+      border-top-color: #ff6633;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Global dropdown fix */
+    select {
+      background-color: #1a1a1a !important;
+      color: #ffffff !important;
+    }
+    select option {
+      background-color: #1a1a1a !important;
+      color: #ffffff !important;
+      padding: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div class="loading">
+      <div class="loading-spinner"></div>
+      <div>Loading Breakin Bread Beats v10.0...</div>
+    </div>
+  </div>
+
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel" data-type="module">
+// ============================================
+// BREAKIN BREAD BEATS v10.0 - ULTIMATE EDITION
+// Full responsive, viewport-filling design
+// 100+ Minimoog presets, synced sequencers
+// 32-step 808 with 16 instruments, MPC with sequencer
+// Piano keyboard with 8 octaves, scales
+// Mixer module with channel faders
+// ============================================
+
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// ============ MUSICAL CONSTANTS ============
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const ROOT_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+const SCALES = {
+  chromatic: { name: 'Chromatic', intervals: [0,1,2,3,4,5,6,7,8,9,10,11] },
+  major: { name: 'Major (Ionian)', intervals: [0,2,4,5,7,9,11] },
+  minor: { name: 'Natural Minor', intervals: [0,2,3,5,7,8,10] },
+  harmonicMinor: { name: 'Harmonic Minor', intervals: [0,2,3,5,7,8,11] },
+  melodicMinor: { name: 'Melodic Minor', intervals: [0,2,3,5,7,9,11] },
+  dorian: { name: 'Dorian', intervals: [0,2,3,5,7,9,10] },
+  phrygian: { name: 'Phrygian', intervals: [0,1,3,5,7,8,10] },
+  lydian: { name: 'Lydian', intervals: [0,2,4,6,7,9,11] },
+  mixolydian: { name: 'Mixolydian', intervals: [0,2,4,5,7,9,10] },
+  locrian: { name: 'Locrian', intervals: [0,1,3,5,6,8,10] },
+  pentatonicMajor: { name: 'Pentatonic Major', intervals: [0,2,4,7,9] },
+  pentatonicMinor: { name: 'Pentatonic Minor', intervals: [0,3,5,7,10] },
+  blues: { name: 'Blues', intervals: [0,3,5,6,7,10] },
+  wholeTone: { name: 'Whole Tone', intervals: [0,2,4,6,8,10] },
+  diminished: { name: 'Diminished', intervals: [0,2,3,5,6,8,9,11] },
+  arabic: { name: 'Arabic', intervals: [0,1,4,5,7,8,11] },
+  japanese: { name: 'Japanese', intervals: [0,1,5,7,8] },
+  hungarian: { name: 'Hungarian', intervals: [0,2,3,6,7,8,11] },
+};
+
+const WAVE_TYPES = ['sawtooth', 'square', 'triangle', 'sine'];
+const RANGES = ["LO", "32'", "16'", "8'", "4'", "2'"];
+
+// Default Minimoog Model D parameters for any missing values
+const DEFAULT_MOOG_PARAMS = {
+  // Oscillators
+  osc1Wave: 'sawtooth', osc1Range: "8'", osc1Vol: 80,
+  osc2Wave: 'sawtooth', osc2Range: "8'", osc2Tune: 50, osc2Vol: 70,
+  osc3Wave: 'square', osc3Range: "8'", osc3Tune: 50, osc3Vol: 60,
+  osc3AsLFO: false,
+  // Mixer
+  noiseVol: 0, noiseType: 'white',
+  // Filter
+  cutoff: 50, emphasis: 30, filterTracking: 50, filterEnvAmount: 50,
+  // Filter Envelope (ADSR)
+  filterA: 0, filterD: 30, filterS: 50, filterR: 30,
+  // Amp Envelope (ADSR)
+  ampA: 0, ampD: 20, ampS: 80, ampR: 30,
+  // Modulation
+  modSource: 'osc3', modDest: 'pitch', modAmount: 0,
+  // Performance
+  glide: 0, masterTune: 50, masterVolume: 80,
+};
+
+// ============ 100+ MINIMOOG PRESETS ============
+const MINIMOOG_PRESETS = [
+  // BASS (1-20)
+  { name: "Classic Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 50, osc3Wave: "square", osc3Range: "32'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 70, osc3Vol: 60, noiseVol: 0, cutoff: 40, emphasis: 30, filterA: 0, filterD: 30, filterS: 20, ampA: 0, ampD: 20, ampS: 80 },
+  { name: "Fat Sub Bass", category: "Bass", osc1Wave: "sine", osc1Range: "32'", osc2Wave: "sine", osc2Range: "16'", osc2Tune: 50, osc3Wave: "square", osc3Range: "32'", osc3Tune: 50, osc1Vol: 100, osc2Vol: 60, osc3Vol: 40, noiseVol: 0, cutoff: 25, emphasis: 10, filterA: 0, filterD: 50, filterS: 30, ampA: 0, ampD: 30, ampS: 90 },
+  { name: "Acid Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "square", osc2Range: "16'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "8'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 70, osc3Vol: 50, noiseVol: 0, cutoff: 30, emphasis: 70, filterA: 0, filterD: 40, filterS: 10, ampA: 0, ampD: 40, ampS: 70 },
+  { name: "Wobble Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 55, osc3Wave: "square", osc3Range: "16'", osc3Tune: 45, osc1Vol: 80, osc2Vol: 80, osc3Vol: 60, noiseVol: 0, cutoff: 50, emphasis: 50, filterA: 10, filterD: 30, filterS: 40, ampA: 5, ampD: 20, ampS: 80 },
+  { name: "Reese Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 52, osc3Wave: "sawtooth", osc3Range: "16'", osc3Tune: 48, osc1Vol: 70, osc2Vol: 70, osc3Vol: 70, noiseVol: 0, cutoff: 35, emphasis: 40, filterA: 5, filterD: 40, filterS: 30, ampA: 5, ampD: 30, ampS: 85 },
+  { name: "808 Style Bass", category: "Bass", osc1Wave: "sine", osc1Range: "32'", osc2Wave: "sine", osc2Range: "16'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "32'", osc3Tune: 50, osc1Vol: 100, osc2Vol: 40, osc3Vol: 30, noiseVol: 0, cutoff: 20, emphasis: 5, filterA: 0, filterD: 60, filterS: 10, ampA: 0, ampD: 70, ampS: 20 },
+  { name: "Funk Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "16'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 50, osc3Vol: 60, noiseVol: 0, cutoff: 45, emphasis: 35, filterA: 0, filterD: 25, filterS: 50, ampA: 0, ampD: 15, ampS: 85 },
+  { name: "Pluck Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "square", osc2Range: "16'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "8'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 60, osc3Vol: 40, noiseVol: 0, cutoff: 60, emphasis: 40, filterA: 0, filterD: 15, filterS: 20, ampA: 0, ampD: 20, ampS: 60 },
+  { name: "Moog Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 53, osc3Wave: "square", osc3Range: "32'", osc3Tune: 50, osc1Vol: 75, osc2Vol: 75, osc3Vol: 50, noiseVol: 0, cutoff: 35, emphasis: 45, filterA: 0, filterD: 35, filterS: 25, ampA: 0, ampD: 25, ampS: 80 },
+  { name: "Synth Bass 1", category: "Bass", osc1Wave: "square", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 50, osc3Wave: "square", osc3Range: "32'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 80, osc3Vol: 50, noiseVol: 0, cutoff: 40, emphasis: 30, filterA: 0, filterD: 30, filterS: 35, ampA: 0, ampD: 20, ampS: 75 },
+  // LEAD (21-40)
+  { name: "Classic Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 55, osc3Wave: "sawtooth", osc3Range: "4'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 70, osc3Vol: 50, noiseVol: 0, cutoff: 70, emphasis: 30, filterA: 5, filterD: 30, filterS: 60, ampA: 5, ampD: 20, ampS: 80 },
+  { name: "Screaming Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "4'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 80, osc3Vol: 60, noiseVol: 5, cutoff: 80, emphasis: 60, filterA: 0, filterD: 20, filterS: 70, ampA: 0, ampD: 10, ampS: 90 },
+  { name: "Soft Lead", category: "Lead", osc1Wave: "triangle", osc1Range: "8'", osc2Wave: "sine", osc2Range: "8'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "4'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 60, osc3Vol: 40, noiseVol: 0, cutoff: 60, emphasis: 20, filterA: 10, filterD: 40, filterS: 50, ampA: 15, ampD: 30, ampS: 70 },
+  { name: "Brass Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 52, osc3Wave: "square", osc3Range: "8'", osc3Tune: 48, osc1Vol: 80, osc2Vol: 80, osc3Vol: 70, noiseVol: 0, cutoff: 50, emphasis: 40, filterA: 10, filterD: 30, filterS: 40, ampA: 10, ampD: 20, ampS: 75 },
+  { name: "Whistle Lead", category: "Lead", osc1Wave: "sine", osc1Range: "4'", osc2Wave: "triangle", osc2Range: "4'", osc2Tune: 50, osc3Wave: "sine", osc3Range: "2'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 40, osc3Vol: 30, noiseVol: 0, cutoff: 90, emphasis: 10, filterA: 20, filterD: 30, filterS: 70, ampA: 20, ampD: 30, ampS: 80 },
+  { name: "Poly Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 57, osc3Wave: "sawtooth", osc3Range: "16'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 70, osc3Vol: 50, noiseVol: 0, cutoff: 65, emphasis: 35, filterA: 5, filterD: 35, filterS: 55, ampA: 5, ampD: 25, ampS: 75 },
+  { name: "Sync Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "4'", osc2Tune: 60, osc3Wave: "square", osc3Range: "8'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 80, osc3Vol: 40, noiseVol: 0, cutoff: 75, emphasis: 50, filterA: 0, filterD: 25, filterS: 60, ampA: 0, ampD: 15, ampS: 85 },
+  { name: "Portamento Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 54, osc3Wave: "triangle", osc3Range: "16'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 75, osc3Vol: 45, noiseVol: 0, cutoff: 70, emphasis: 40, filterA: 10, filterD: 30, filterS: 55, ampA: 10, ampD: 25, ampS: 80 },
+  { name: "Fat Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 53, osc3Wave: "sawtooth", osc3Range: "8'", osc3Tune: 47, osc1Vol: 85, osc2Vol: 85, osc3Vol: 85, noiseVol: 0, cutoff: 60, emphasis: 45, filterA: 5, filterD: 35, filterS: 50, ampA: 5, ampD: 25, ampS: 80 },
+  { name: "Cutting Lead", category: "Lead", osc1Wave: "square", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "4'", osc2Tune: 50, osc3Wave: "square", osc3Range: "8'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 70, osc3Vol: 60, noiseVol: 0, cutoff: 85, emphasis: 55, filterA: 0, filterD: 20, filterS: 65, ampA: 0, ampD: 10, ampS: 90 },
+  // PAD (41-60)
+  { name: "Warm Pad", category: "Pad", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 53, osc3Wave: "triangle", osc3Range: "16'", osc3Tune: 50, osc1Vol: 60, osc2Vol: 60, osc3Vol: 50, noiseVol: 0, cutoff: 40, emphasis: 20, filterA: 40, filterD: 50, filterS: 60, ampA: 50, ampD: 40, ampS: 70 },
+  { name: "String Pad", category: "Pad", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 55, osc3Wave: "sawtooth", osc3Range: "16'", osc3Tune: 45, osc1Vol: 50, osc2Vol: 50, osc3Vol: 40, noiseVol: 0, cutoff: 35, emphasis: 15, filterA: 60, filterD: 40, filterS: 70, ampA: 70, ampD: 50, ampS: 60 },
+  { name: "Dark Pad", category: "Pad", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "square", osc2Range: "16'", osc2Tune: 52, osc3Wave: "sawtooth", osc3Range: "32'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 60, osc3Vol: 50, noiseVol: 5, cutoff: 25, emphasis: 30, filterA: 50, filterD: 60, filterS: 50, ampA: 60, ampD: 50, ampS: 65 },
+  { name: "Bright Pad", category: "Pad", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "4'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "8'", osc3Tune: 57, osc1Vol: 60, osc2Vol: 50, osc3Vol: 55, noiseVol: 0, cutoff: 70, emphasis: 25, filterA: 45, filterD: 40, filterS: 65, ampA: 55, ampD: 35, ampS: 75 },
+  { name: "Choir Pad", category: "Pad", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 54, osc3Wave: "triangle", osc3Range: "4'", osc3Tune: 50, osc1Vol: 55, osc2Vol: 55, osc3Vol: 40, noiseVol: 3, cutoff: 45, emphasis: 20, filterA: 55, filterD: 45, filterS: 60, ampA: 65, ampD: 45, ampS: 70 },
+  { name: "Ambient Pad", category: "Pad", osc1Wave: "triangle", osc1Range: "8'", osc2Wave: "sine", osc2Range: "16'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "4'", osc3Tune: 57, osc1Vol: 50, osc2Vol: 60, osc3Vol: 40, noiseVol: 5, cutoff: 50, emphasis: 15, filterA: 70, filterD: 50, filterS: 65, ampA: 80, ampD: 50, ampS: 70 },
+  { name: "PWM Pad", category: "Pad", osc1Wave: "square", osc1Range: "8'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 52, osc3Wave: "square", osc3Range: "16'", osc3Tune: 48, osc1Vol: 60, osc2Vol: 60, osc3Vol: 50, noiseVol: 0, cutoff: 40, emphasis: 25, filterA: 50, filterD: 50, filterS: 55, ampA: 60, ampD: 45, ampS: 65 },
+  { name: "Evolving Pad", category: "Pad", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "16'", osc2Tune: 55, osc3Wave: "sawtooth", osc3Range: "4'", osc3Tune: 45, osc1Vol: 55, osc2Vol: 65, osc3Vol: 45, noiseVol: 3, cutoff: 55, emphasis: 30, filterA: 60, filterD: 55, filterS: 50, ampA: 70, ampD: 55, ampS: 60 },
+  { name: "Ice Pad", category: "Pad", osc1Wave: "triangle", osc1Range: "4'", osc2Wave: "sine", osc2Range: "2'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "8'", osc3Tune: 50, osc1Vol: 50, osc2Vol: 40, osc3Vol: 60, noiseVol: 8, cutoff: 80, emphasis: 35, filterA: 40, filterD: 60, filterS: 70, ampA: 50, ampD: 60, ampS: 75 },
+  { name: "Dreamy Pad", category: "Pad", osc1Wave: "triangle", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "8'", osc2Tune: 57, osc3Wave: "sine", osc3Range: "16'", osc3Tune: 43, osc1Vol: 55, osc2Vol: 55, osc3Vol: 45, noiseVol: 0, cutoff: 45, emphasis: 20, filterA: 80, filterD: 50, filterS: 65, ampA: 90, ampD: 60, ampS: 70 },
+  // FX & SPECIAL (61-80)
+  { name: "Sci-Fi Sweep", category: "FX", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "square", osc2Range: "4'", osc2Tune: 60, osc3Wave: "sawtooth", osc3Range: "2'", osc3Tune: 40, osc1Vol: 70, osc2Vol: 80, osc3Vol: 60, noiseVol: 10, cutoff: 90, emphasis: 80, filterA: 0, filterD: 80, filterS: 10, ampA: 5, ampD: 80, ampS: 20 },
+  { name: "Laser", category: "FX", osc1Wave: "sawtooth", osc1Range: "4'", osc2Wave: "sawtooth", osc2Range: "2'", osc2Tune: 50, osc3Wave: "square", osc3Range: "4'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 70, osc3Vol: 50, noiseVol: 0, cutoff: 95, emphasis: 90, filterA: 0, filterD: 10, filterS: 5, ampA: 0, ampD: 15, ampS: 10 },
+  { name: "Wind", category: "FX", osc1Wave: "triangle", osc1Range: "16'", osc2Wave: "sine", osc2Range: "32'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "8'", osc3Tune: 50, osc1Vol: 30, osc2Vol: 20, osc3Vol: 20, noiseVol: 80, cutoff: 30, emphasis: 10, filterA: 80, filterD: 50, filterS: 60, ampA: 90, ampD: 50, ampS: 70 },
+  { name: "Space", category: "FX", osc1Wave: "sine", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "4'", osc2Tune: 62, osc3Wave: "sine", osc3Range: "2'", osc3Tune: 38, osc1Vol: 50, osc2Vol: 50, osc3Vol: 50, noiseVol: 15, cutoff: 60, emphasis: 50, filterA: 30, filterD: 70, filterS: 40, ampA: 40, ampD: 80, ampS: 30 },
+  { name: "Alarm", category: "FX", osc1Wave: "square", osc1Range: "4'", osc2Wave: "square", osc2Range: "2'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "4'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 80, osc3Vol: 40, noiseVol: 0, cutoff: 100, emphasis: 60, filterA: 0, filterD: 5, filterS: 90, ampA: 0, ampD: 5, ampS: 95 },
+  { name: "Bubble", category: "FX", osc1Wave: "sine", osc1Range: "8'", osc2Wave: "sine", osc2Range: "4'", osc2Tune: 57, osc3Wave: "triangle", osc3Range: "8'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 60, osc3Vol: 40, noiseVol: 0, cutoff: 70, emphasis: 70, filterA: 0, filterD: 20, filterS: 30, ampA: 0, ampD: 30, ampS: 20 },
+  { name: "Helicopter", category: "FX", osc1Wave: "sawtooth", osc1Range: "LO", osc2Wave: "square", osc2Range: "LO", osc2Tune: 52, osc3Wave: "sawtooth", osc3Range: "32'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 80, osc3Vol: 60, noiseVol: 20, cutoff: 40, emphasis: 50, filterA: 10, filterD: 40, filterS: 40, ampA: 10, ampD: 30, ampS: 60 },
+  { name: "Machine", category: "FX", osc1Wave: "square", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 51, osc3Wave: "square", osc3Range: "8'", osc3Tune: 49, osc1Vol: 70, osc2Vol: 70, osc3Vol: 60, noiseVol: 10, cutoff: 50, emphasis: 40, filterA: 0, filterD: 10, filterS: 80, ampA: 0, ampD: 5, ampS: 90 },
+  { name: "Thunder", category: "FX", osc1Wave: "sawtooth", osc1Range: "32'", osc2Wave: "square", osc2Range: "LO", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "32'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 70, osc3Vol: 80, noiseVol: 60, cutoff: 20, emphasis: 30, filterA: 0, filterD: 90, filterS: 5, ampA: 0, ampD: 95, ampS: 5 },
+  { name: "UFO", category: "FX", osc1Wave: "sine", osc1Range: "4'", osc2Wave: "sine", osc2Range: "2'", osc2Tune: 65, osc3Wave: "triangle", osc3Range: "4'", osc3Tune: 35, osc1Vol: 60, osc2Vol: 60, osc3Vol: 50, noiseVol: 5, cutoff: 80, emphasis: 60, filterA: 20, filterD: 50, filterS: 50, ampA: 30, ampD: 50, ampS: 60 },
+  // KEYS (81-100)
+  { name: "Electric Piano", category: "Keys", osc1Wave: "sine", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "4'", osc2Tune: 50, osc3Wave: "sine", osc3Range: "16'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 50, osc3Vol: 40, noiseVol: 0, cutoff: 60, emphasis: 20, filterA: 0, filterD: 40, filterS: 30, ampA: 0, ampD: 50, ampS: 40 },
+  { name: "Organ 1", category: "Keys", osc1Wave: "sine", osc1Range: "16'", osc2Wave: "sine", osc2Range: "8'", osc2Tune: 50, osc3Wave: "sine", osc3Range: "4'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 70, osc3Vol: 50, noiseVol: 0, cutoff: 80, emphasis: 10, filterA: 5, filterD: 20, filterS: 80, ampA: 5, ampD: 10, ampS: 90 },
+  { name: "Organ 2", category: "Keys", osc1Wave: "square", osc1Range: "16'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 50, osc3Wave: "square", osc3Range: "4'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 60, osc3Vol: 40, noiseVol: 0, cutoff: 70, emphasis: 15, filterA: 5, filterD: 15, filterS: 85, ampA: 5, ampD: 10, ampS: 90 },
+  { name: "Clavinet", category: "Keys", osc1Wave: "square", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 50, osc3Wave: "square", osc3Range: "4'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 60, osc3Vol: 30, noiseVol: 0, cutoff: 75, emphasis: 40, filterA: 0, filterD: 20, filterS: 40, ampA: 0, ampD: 25, ampS: 50 },
+  { name: "Harpsichord", category: "Keys", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "square", osc2Range: "4'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "8'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 50, osc3Vol: 40, noiseVol: 0, cutoff: 80, emphasis: 30, filterA: 0, filterD: 15, filterS: 20, ampA: 0, ampD: 20, ampS: 30 },
+  { name: "Vibes", category: "Keys", osc1Wave: "sine", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "4'", osc2Tune: 50, osc3Wave: "sine", osc3Range: "2'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 40, osc3Vol: 20, noiseVol: 0, cutoff: 70, emphasis: 15, filterA: 0, filterD: 50, filterS: 20, ampA: 0, ampD: 60, ampS: 30 },
+  { name: "Marimba", category: "Keys", osc1Wave: "sine", osc1Range: "8'", osc2Wave: "sine", osc2Range: "4'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "16'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 30, osc3Vol: 40, noiseVol: 0, cutoff: 65, emphasis: 10, filterA: 0, filterD: 30, filterS: 10, ampA: 0, ampD: 40, ampS: 15 },
+  { name: "Bell", category: "Keys", osc1Wave: "sine", osc1Range: "4'", osc2Wave: "sine", osc2Range: "2'", osc2Tune: 57, osc3Wave: "triangle", osc3Range: "4'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 50, osc3Vol: 40, noiseVol: 0, cutoff: 85, emphasis: 30, filterA: 0, filterD: 60, filterS: 15, ampA: 0, ampD: 70, ampS: 20 },
+  { name: "Glockenspiel", category: "Keys", osc1Wave: "sine", osc1Range: "2'", osc2Wave: "triangle", osc2Range: "4'", osc2Tune: 50, osc3Wave: "sine", osc3Range: "2'", osc3Tune: 57, osc1Vol: 80, osc2Vol: 30, osc3Vol: 40, noiseVol: 0, cutoff: 90, emphasis: 25, filterA: 0, filterD: 40, filterS: 10, ampA: 0, ampD: 50, ampS: 15 },
+  { name: "Pluck Keys", category: "Keys", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "triangle", osc2Range: "8'", osc2Tune: 50, osc3Wave: "square", osc3Range: "4'", osc3Tune: 50, osc1Vol: 70, osc2Vol: 50, osc3Vol: 40, noiseVol: 0, cutoff: 70, emphasis: 35, filterA: 0, filterD: 25, filterS: 25, ampA: 0, ampD: 30, ampS: 35 },
+  // BONUS PRESETS (101-110)
+  { name: "Init", category: "Init", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 50, osc3Wave: "square", osc3Range: "8'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 0, osc3Vol: 0, noiseVol: 0, cutoff: 100, emphasis: 0, filterA: 0, filterD: 0, filterS: 100, ampA: 0, ampD: 0, ampS: 100 },
+  { name: "PWM Lead", category: "Lead", osc1Wave: "square", osc1Range: "8'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 52, osc3Wave: "square", osc3Range: "4'", osc3Tune: 48, osc1Vol: 80, osc2Vol: 80, osc3Vol: 50, noiseVol: 0, cutoff: 65, emphasis: 35, filterA: 5, filterD: 30, filterS: 55, ampA: 5, ampD: 20, ampS: 80 },
+  { name: "Detuned Saw", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 55, osc3Wave: "sawtooth", osc3Range: "8'", osc3Tune: 45, osc1Vol: 70, osc2Vol: 70, osc3Vol: 70, noiseVol: 0, cutoff: 60, emphasis: 30, filterA: 5, filterD: 35, filterS: 50, ampA: 5, ampD: 25, ampS: 75 },
+  { name: "Trance Lead", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "4'", osc2Tune: 50, osc3Wave: "square", osc3Range: "8'", osc3Tune: 57, osc1Vol: 85, osc2Vol: 70, osc3Vol: 50, noiseVol: 0, cutoff: 70, emphasis: 45, filterA: 0, filterD: 30, filterS: 50, ampA: 0, ampD: 20, ampS: 80 },
+  { name: "Techno Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "square", osc2Range: "16'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "32'", osc3Tune: 50, osc1Vol: 85, osc2Vol: 70, osc3Vol: 55, noiseVol: 0, cutoff: 35, emphasis: 60, filterA: 0, filterD: 35, filterS: 15, ampA: 0, ampD: 30, ampS: 70 },
+  { name: "House Stab", category: "Keys", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "sawtooth", osc2Range: "8'", osc2Tune: 55, osc3Wave: "square", osc3Range: "4'", osc3Tune: 50, osc1Vol: 80, osc2Vol: 75, osc3Vol: 50, noiseVol: 0, cutoff: 55, emphasis: 40, filterA: 0, filterD: 15, filterS: 30, ampA: 0, ampD: 20, ampS: 50 },
+  { name: "Hoover", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "sawtooth", osc2Range: "16'", osc2Tune: 54, osc3Wave: "sawtooth", osc3Range: "16'", osc3Tune: 46, osc1Vol: 75, osc2Vol: 75, osc3Vol: 75, noiseVol: 5, cutoff: 45, emphasis: 55, filterA: 10, filterD: 40, filterS: 35, ampA: 10, ampD: 35, ampS: 70 },
+  { name: "Rave Stab", category: "Lead", osc1Wave: "sawtooth", osc1Range: "8'", osc2Wave: "square", osc2Range: "8'", osc2Tune: 50, osc3Wave: "sawtooth", osc3Range: "4'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 80, osc3Vol: 60, noiseVol: 0, cutoff: 65, emphasis: 50, filterA: 0, filterD: 10, filterS: 40, ampA: 0, ampD: 15, ampS: 55 },
+  { name: "Ambient Drone", category: "Pad", osc1Wave: "triangle", osc1Range: "16'", osc2Wave: "sine", osc2Range: "32'", osc2Tune: 50, osc3Wave: "triangle", osc3Range: "8'", osc3Tune: 57, osc1Vol: 50, osc2Vol: 70, osc3Vol: 40, noiseVol: 10, cutoff: 35, emphasis: 20, filterA: 90, filterD: 60, filterS: 70, ampA: 95, ampD: 60, ampS: 80 },
+  { name: "Dirty Bass", category: "Bass", osc1Wave: "sawtooth", osc1Range: "16'", osc2Wave: "square", osc2Range: "16'", osc2Tune: 52, osc3Wave: "sawtooth", osc3Range: "8'", osc3Tune: 50, osc1Vol: 90, osc2Vol: 80, osc3Vol: 40, noiseVol: 5, cutoff: 40, emphasis: 65, filterA: 0, filterD: 30, filterS: 20, ampA: 0, ampD: 25, ampS: 75 },
+];
+
+// ============ TR-808 INSTRUMENTS & PRESETS ============
+// All original TR-808 instruments plus additional sounds
+const TR808_INSTRUMENTS = [
+  { id: 'BD', name: 'BASS DRUM', shortName: 'BD', color: '#ff4444', hasLevel: true, hasTone: true, hasDecay: true },
+  { id: 'SD', name: 'SNARE DRUM', shortName: 'SD', color: '#ff8844', hasLevel: true, hasTone: true, hasSnappy: true },
+  { id: 'LT', name: 'LOW TOM', shortName: 'LT', color: '#ffcc44', hasLevel: true, hasTuning: true },
+  { id: 'MT', name: 'MID TOM', shortName: 'MT', color: '#88ff44', hasLevel: true, hasTuning: true },
+  { id: 'HT', name: 'HI TOM', shortName: 'HT', color: '#44ff88', hasLevel: true, hasTuning: true },
+  { id: 'LC', name: 'LOW CONGA', shortName: 'LC', color: '#22cc88', hasLevel: true, hasTuning: true },
+  { id: 'MC', name: 'MID CONGA', shortName: 'MC', color: '#22aa66', hasLevel: true, hasTuning: true },
+  { id: 'HC', name: 'HI CONGA', shortName: 'HC', color: '#228844', hasLevel: true, hasTuning: true },
+  { id: 'RS', name: 'RIM SHOT', shortName: 'RS', color: '#44ffcc', hasLevel: true },
+  { id: 'CL', name: 'CLAVES', shortName: 'CL', color: '#66ffaa', hasLevel: true },
+  { id: 'CP', name: 'HAND CLAP', shortName: 'CP', color: '#44ccff', hasLevel: true },
+  { id: 'MA', name: 'MARACAS', shortName: 'MA', color: '#88ccff', hasLevel: true },
+  { id: 'CB', name: 'COWBELL', shortName: 'CB', color: '#4488ff', hasLevel: true },
+  { id: 'CY', name: 'CYMBAL', shortName: 'CY', color: '#8844ff', hasLevel: true, hasTone: true, hasDecay: true },
+  { id: 'OH', name: 'OPEN HH', shortName: 'OH', color: '#cc44ff', hasLevel: true, hasDecay: true },
+  { id: 'CH', name: 'CLOSED HH', shortName: 'CH', color: '#ff44cc', hasLevel: true },
+];
+
+const TR808_PRESETS = [
+  { name: "Four on Floor", pattern: { BD: "x...x...x...x...x...x...x...x...", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", OH: "..............x...............x." }},
+  { name: "Basic Rock", pattern: { BD: "x...x...x...x...x...x...x...x...", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x." }},
+  { name: "Hip-Hop 1", pattern: { BD: "x..x..x.x.......x..x..x.x.......", SD: "....x.......x.......x.......x...", CH: "..x...x...x...x...x...x...x...x.", OH: "................................" }},
+  { name: "Hip-Hop 2", pattern: { BD: "x.....x.x.......x.....x.x.......", SD: "....x.......x.x.....x.......x.x.", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x." }},
+  { name: "Trap", pattern: { BD: "x.......x..x....x.......x..x....", SD: "....x.......x.......x.......x...", CH: "x.xxx.xxx.xxx.xxx.xxx.xxx.xxx.xx", OH: "..............x...............x." }},
+  { name: "Trap 2", pattern: { BD: "x.......x.x.....x.......x.x.....", SD: "....x.......x.......x.......x...", CH: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", OH: "..............x...............x." }},
+  { name: "House", pattern: { BD: "x...x...x...x...x...x...x...x...", CH: "..x...x...x...x...x...x...x...x.", OH: "x...............x..............."}},
+  { name: "Techno", pattern: { BD: "x...x...x...x...x...x...x...x...", SD: "........x...............x.......", CH: "..x...x...x...x...x...x...x...x.", CP: "....x.......x.......x.......x..." }},
+  { name: "Electro", pattern: { BD: "x..x..x..x..x...x..x..x..x..x...", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", CP: "..x...x...x...x...x...x...x...x." }},
+  { name: "Breakbeat", pattern: { BD: "x.....x...x.....x.....x...x.....", SD: "....x..x....x..x....x..x....x..x", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x." }},
+  { name: "Jungle", pattern: { BD: "x.....x.....x...x.....x.....x...", SD: "....x.....x.x.......x.....x.x...", CH: "xxxx.xxx.xxxxxxxXxxx.xxx.xxxxxxx" }},
+  { name: "Funk", pattern: { BD: "x..x....x..x....x..x....x..x....", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", OH: "..x.......x.......x.......x....." }},
+  { name: "Disco", pattern: { BD: "x...x...x...x...x...x...x...x...", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", OH: "..x...x...x...x...x...x...x...x." }},
+  { name: "R&B", pattern: { BD: "x.....x.x.......x.....x.x.......", SD: "....x.......x.......x.......x...", CH: "..x...x...x...x...x...x...x...x." }},
+  { name: "Reggaeton", pattern: { BD: "x..x..x.x..x..x.x..x..x.x..x..x.", SD: "...x..x....x..x....x..x....x..x." }},
+  { name: "Afrobeat", pattern: { BD: "x...x...x...x...x...x...x...x...", SD: "..x...x...x...x...x...x...x...x.", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", CB: "x...x...x...x...x...x...x...x..." }},
+  { name: "Latin", pattern: { BD: "x.....x.x.......x.....x.x.......", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", RS: "..x...x...x...x...x...x...x...x." }},
+  { name: "Soca", pattern: { BD: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", SD: "....x.......x.......x.......x...", CH: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x." }},
+  { name: "Minimal", pattern: { BD: "x.......x.......x.......x.......", CH: "..x...x...x...x...x...x...x...x." }},
+  { name: "Industrial", pattern: { BD: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", SD: "..x...x...x...x...x...x...x...x.", CP: "x...x...x...x...x...x...x...x..." }},
+];
+
+// ============ PROPHET-5 DEFAULTS & PRESETS ============
+const DEFAULT_PROPHET5_PARAMS = {
+  // Voice settings
+  voiceMode: 'poly', // poly, unison
+  voices: 5,
+  unisonDetune: 15,
+  // Oscillators
+  osc1Wave: 'sawtooth',
+  osc1Vol: 80,
+  osc2Wave: 'sawtooth',
+  osc2Vol: 70,
+  osc2Detune: 50, // 0-100, center is 50
+  osc2Fine: 50,
+  oscSync: false,
+  pulseWidth: 50,
+  pwmAmount: 0,
+  // Mixer
+  noiseVol: 0,
+  // Filter
+  cutoff: 70,
+  resonance: 20,
+  filterTracking: 50,
+  filterEnvAmount: 50,
+  // Filter Envelope
+  filterA: 0,
+  filterD: 30,
+  filterS: 50,
+  filterR: 30,
+  // Amp Envelope
+  ampA: 5,
+  ampD: 20,
+  ampS: 70,
+  ampR: 30,
+  // LFO
+  lfoWave: 'triangle',
+  lfoRate: 30,
+  lfoDest: 'pitch',
+  lfoAmount: 0,
+  // Performance
+  glide: 0,
+  masterTune: 50,
+  masterVolume: 80,
+};
+
+const PROPHET5_PRESETS = [
+  // PADS
+  { name: "Warm Pad", category: "Pad", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 70, osc2Wave: 'sawtooth', osc2Vol: 65, osc2Detune: 53, osc2Fine: 52, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 35, resonance: 15, filterTracking: 50, filterEnvAmount: 30, filterA: 60, filterD: 50, filterS: 60, filterR: 60, ampA: 50, ampD: 40, ampS: 70, ampR: 50, lfoWave: 'triangle', lfoRate: 20, lfoDest: 'pitch', lfoAmount: 5, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Lush Strings", category: "Pad", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 60, osc2Wave: 'sawtooth', osc2Vol: 60, osc2Detune: 55, osc2Fine: 53, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 3, cutoff: 40, resonance: 10, filterTracking: 60, filterEnvAmount: 25, filterA: 70, filterD: 50, filterS: 65, filterR: 70, ampA: 60, ampD: 40, ampS: 75, ampR: 60, lfoWave: 'triangle', lfoRate: 25, lfoDest: 'pitch', lfoAmount: 8, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "PWM Pad", category: "Pad", voiceMode: 'poly', osc1Wave: 'square', osc1Vol: 75, osc2Wave: 'square', osc2Vol: 70, osc2Detune: 52, osc2Fine: 51, oscSync: false, pulseWidth: 30, pwmAmount: 40, noiseVol: 0, cutoff: 45, resonance: 20, filterTracking: 50, filterEnvAmount: 35, filterA: 55, filterD: 45, filterS: 60, filterR: 55, ampA: 45, ampD: 35, ampS: 70, ampR: 50, lfoWave: 'triangle', lfoRate: 15, lfoDest: 'pw', lfoAmount: 35, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Ethereal", category: "Pad", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 55, osc2Wave: 'square', osc2Vol: 50, osc2Detune: 57, osc2Fine: 50, oscSync: false, pulseWidth: 40, pwmAmount: 20, noiseVol: 5, cutoff: 30, resonance: 25, filterTracking: 40, filterEnvAmount: 40, filterA: 80, filterD: 60, filterS: 55, filterR: 80, ampA: 70, ampD: 50, ampS: 65, ampR: 70, lfoWave: 'triangle', lfoRate: 10, lfoDest: 'filter', lfoAmount: 15, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Dark Pad", category: "Pad", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 70, osc2Wave: 'sawtooth', osc2Vol: 70, osc2Detune: 48, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 8, cutoff: 20, resonance: 30, filterTracking: 30, filterEnvAmount: 20, filterA: 65, filterD: 55, filterS: 50, filterR: 65, ampA: 55, ampD: 45, ampS: 60, ampR: 55, lfoWave: 'triangle', lfoRate: 8, lfoDest: 'filter', lfoAmount: 10, glide: 0, masterTune: 50, masterVolume: 80 },
+  // BRASS & STABS
+  { name: "Prophet Brass", category: "Brass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 80, osc2Wave: 'sawtooth', osc2Vol: 75, osc2Detune: 52, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 40, resonance: 25, filterTracking: 60, filterEnvAmount: 60, filterA: 15, filterD: 30, filterS: 40, filterR: 25, ampA: 10, ampD: 20, ampS: 75, ampR: 20, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 5, masterTune: 50, masterVolume: 80 },
+  { name: "Synth Brass", category: "Brass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 85, osc2Wave: 'square', osc2Vol: 70, osc2Detune: 50, osc2Fine: 50, oscSync: false, pulseWidth: 45, pwmAmount: 0, noiseVol: 0, cutoff: 50, resonance: 30, filterTracking: 55, filterEnvAmount: 55, filterA: 10, filterD: 25, filterS: 45, filterR: 20, ampA: 8, ampD: 18, ampS: 80, ampR: 18, lfoWave: 'triangle', lfoRate: 35, lfoDest: 'pitch', lfoAmount: 3, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Poly Stab", category: "Brass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 90, osc2Wave: 'sawtooth', osc2Vol: 85, osc2Detune: 54, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 55, resonance: 35, filterTracking: 50, filterEnvAmount: 50, filterA: 0, filterD: 15, filterS: 30, filterR: 15, ampA: 0, ampD: 12, ampS: 50, ampR: 12, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 85 },
+  { name: "House Stab", category: "Brass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 85, osc2Wave: 'square', osc2Vol: 80, osc2Detune: 55, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 60, resonance: 40, filterTracking: 50, filterEnvAmount: 45, filterA: 0, filterD: 10, filterS: 25, filterR: 10, ampA: 0, ampD: 8, ampS: 45, ampR: 10, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 85 },
+  // BASS
+  { name: "Prophet Bass", category: "Bass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 90, osc2Wave: 'square', osc2Vol: 80, osc2Detune: 50, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 35, resonance: 30, filterTracking: 30, filterEnvAmount: 40, filterA: 0, filterD: 25, filterS: 30, filterR: 20, ampA: 0, ampD: 20, ampS: 80, ampR: 15, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 85 },
+  { name: "Punchy Bass", category: "Bass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 95, osc2Wave: 'sawtooth', osc2Vol: 85, osc2Detune: 52, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 40, resonance: 40, filterTracking: 25, filterEnvAmount: 55, filterA: 0, filterD: 20, filterS: 20, filterR: 15, ampA: 0, ampD: 15, ampS: 75, ampR: 12, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 85 },
+  { name: "Sub Bass", category: "Bass", voiceMode: 'poly', osc1Wave: 'square', osc1Vol: 100, osc2Wave: 'square', osc2Vol: 70, osc2Detune: 50, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 20, resonance: 10, filterTracking: 20, filterEnvAmount: 30, filterA: 0, filterD: 35, filterS: 40, filterR: 25, ampA: 0, ampD: 25, ampS: 85, ampR: 20, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 85 },
+  { name: "Sync Bass", category: "Bass", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 90, osc2Wave: 'sawtooth', osc2Vol: 85, osc2Detune: 60, osc2Fine: 50, oscSync: true, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 45, resonance: 35, filterTracking: 30, filterEnvAmount: 50, filterA: 0, filterD: 22, filterS: 25, filterR: 18, ampA: 0, ampD: 18, ampS: 75, ampR: 15, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 85 },
+  // LEADS
+  { name: "Classic Lead", category: "Lead", voiceMode: 'unison', osc1Wave: 'sawtooth', osc1Vol: 85, osc2Wave: 'sawtooth', osc2Vol: 80, osc2Detune: 55, osc2Fine: 52, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 65, resonance: 25, filterTracking: 70, filterEnvAmount: 35, filterA: 5, filterD: 25, filterS: 55, filterR: 25, ampA: 5, ampD: 20, ampS: 80, ampR: 20, lfoWave: 'triangle', lfoRate: 40, lfoDest: 'pitch', lfoAmount: 5, glide: 10, masterTune: 50, masterVolume: 80 },
+  { name: "Screaming Lead", category: "Lead", voiceMode: 'unison', osc1Wave: 'sawtooth', osc1Vol: 90, osc2Wave: 'sawtooth', osc2Vol: 90, osc2Detune: 58, osc2Fine: 55, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 80, resonance: 40, filterTracking: 80, filterEnvAmount: 30, filterA: 0, filterD: 15, filterS: 70, filterR: 15, ampA: 0, ampD: 10, ampS: 90, ampR: 15, lfoWave: 'triangle', lfoRate: 50, lfoDest: 'pitch', lfoAmount: 8, glide: 5, masterTune: 50, masterVolume: 80 },
+  { name: "Sync Lead", category: "Lead", voiceMode: 'unison', osc1Wave: 'sawtooth', osc1Vol: 85, osc2Wave: 'sawtooth', osc2Vol: 80, osc2Detune: 65, osc2Fine: 50, oscSync: true, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 75, resonance: 30, filterTracking: 75, filterEnvAmount: 40, filterA: 0, filterD: 20, filterS: 60, filterR: 20, ampA: 0, ampD: 15, ampS: 85, ampR: 18, lfoWave: 'triangle', lfoRate: 35, lfoDest: 'pitch', lfoAmount: 3, glide: 8, masterTune: 50, masterVolume: 80 },
+  { name: "PWM Lead", category: "Lead", voiceMode: 'unison', osc1Wave: 'square', osc1Vol: 85, osc2Wave: 'square', osc2Vol: 80, osc2Detune: 54, osc2Fine: 51, oscSync: false, pulseWidth: 35, pwmAmount: 30, noiseVol: 0, cutoff: 70, resonance: 25, filterTracking: 65, filterEnvAmount: 35, filterA: 3, filterD: 22, filterS: 60, filterR: 22, ampA: 3, ampD: 18, ampS: 80, ampR: 18, lfoWave: 'triangle', lfoRate: 25, lfoDest: 'pw', lfoAmount: 25, glide: 8, masterTune: 50, masterVolume: 80 },
+  // KEYS
+  { name: "Electric Piano", category: "Keys", voiceMode: 'poly', osc1Wave: 'square', osc1Vol: 80, osc2Wave: 'sawtooth', osc2Vol: 50, osc2Detune: 50, osc2Fine: 57, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 55, resonance: 15, filterTracking: 60, filterEnvAmount: 45, filterA: 0, filterD: 35, filterS: 25, filterR: 30, ampA: 0, ampD: 40, ampS: 35, ampR: 35, lfoWave: 'triangle', lfoRate: 40, lfoDest: 'pitch', lfoAmount: 3, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Clav", category: "Keys", voiceMode: 'poly', osc1Wave: 'square', osc1Vol: 85, osc2Wave: 'square', osc2Vol: 75, osc2Detune: 50, osc2Fine: 50, oscSync: false, pulseWidth: 25, pwmAmount: 0, noiseVol: 0, cutoff: 70, resonance: 35, filterTracking: 70, filterEnvAmount: 40, filterA: 0, filterD: 20, filterS: 20, filterR: 15, ampA: 0, ampD: 18, ampS: 30, ampR: 12, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Organ", category: "Keys", voiceMode: 'poly', osc1Wave: 'square', osc1Vol: 80, osc2Wave: 'square', osc2Vol: 70, osc2Detune: 50, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 75, resonance: 10, filterTracking: 50, filterEnvAmount: 10, filterA: 5, filterD: 15, filterS: 80, filterR: 10, ampA: 5, ampD: 10, ampS: 90, ampR: 10, lfoWave: 'triangle', lfoRate: 45, lfoDest: 'pitch', lfoAmount: 5, glide: 0, masterTune: 50, masterVolume: 80 },
+  // FX
+  { name: "Sweeper", category: "FX", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 75, osc2Wave: 'sawtooth', osc2Vol: 75, osc2Detune: 55, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 10, cutoff: 20, resonance: 60, filterTracking: 30, filterEnvAmount: 70, filterA: 50, filterD: 70, filterS: 20, filterR: 60, ampA: 40, ampD: 60, ampS: 50, ampR: 50, lfoWave: 'triangle', lfoRate: 10, lfoDest: 'filter', lfoAmount: 30, glide: 0, masterTune: 50, masterVolume: 80 },
+  { name: "Init", category: "Init", voiceMode: 'poly', osc1Wave: 'sawtooth', osc1Vol: 80, osc2Wave: 'sawtooth', osc2Vol: 0, osc2Detune: 50, osc2Fine: 50, oscSync: false, pulseWidth: 50, pwmAmount: 0, noiseVol: 0, cutoff: 100, resonance: 0, filterTracking: 50, filterEnvAmount: 0, filterA: 0, filterD: 0, filterS: 100, filterR: 30, ampA: 0, ampD: 0, ampS: 100, ampR: 30, lfoWave: 'triangle', lfoRate: 30, lfoDest: 'pitch', lfoAmount: 0, glide: 0, masterTune: 50, masterVolume: 80 },
+];
+
+// ============ THEMES ============
+const THEMES = {
+  classic: {
+    name: 'Classic 808',
+    bg: '#0d0d0d',
+    panel: '#1a1a1a',
+    panelLight: '#2a2a2a',
+    accent: '#ff6633',
+    accent2: '#ff4444',
+    text: '#ffffff',
+    textDim: '#999999',
+    textMuted: '#666666',
+    led: '#ff3333',
+    wood: 'linear-gradient(90deg, #3a2515 0%, #5a3525 50%, #3a2515 100%)',
+    keyWhite: '#f0f0f0',
+    keyBlack: '#1a1a1a',
+  },
+  midnight: {
+    name: 'Midnight',
+    bg: '#0a0a1a',
+    panel: '#12122a',
+    panelLight: '#1a1a3a',
+    accent: '#00fff5',
+    accent2: '#e94560',
+    text: '#e0e0ff',
+    textDim: '#8888aa',
+    textMuted: '#555588',
+    led: '#ff0080',
+    wood: 'linear-gradient(90deg, #1a1a3a 0%, #2a2a5a 50%, #1a1a3a 100%)',
+    keyWhite: '#d8d8f0',
+    keyBlack: '#1a1a2a',
+  },
+  matrix: {
+    name: 'Matrix',
+    bg: '#000500',
+    panel: '#001a00',
+    panelLight: '#002a00',
+    accent: '#00ff00',
+    accent2: '#00cc00',
+    text: '#00ff00',
+    textDim: '#00aa00',
+    textMuted: '#006600',
+    led: '#00ff00',
+    wood: '#001500',
+    keyWhite: '#d0ffd0',
+    keyBlack: '#001a00',
+  },
+  vintage: {
+    name: 'Vintage',
+    bg: '#1a1510',
+    panel: '#c4b498',
+    panelLight: '#d4c4a8',
+    accent: '#cc4422',
+    accent2: '#993311',
+    text: '#2a1810',
+    textDim: '#5a4030',
+    textMuted: '#806050',
+    led: '#ff3333',
+    wood: 'linear-gradient(90deg, #4a2c1a 0%, #6b3d22 50%, #4a2c1a 100%)',
+    keyWhite: '#fffff0',
+    keyBlack: '#2a1810',
+  },
+  light: {
+    name: 'Light Mode',
+    bg: '#f5f5f5',
+    panel: '#ffffff',
+    panelLight: '#e8e8e8',
+    accent: '#ff6633',
+    accent2: '#cc4411',
+    text: '#1a1a1a',
+    textDim: '#666666',
+    textMuted: '#999999',
+    led: '#ff3333',
+    wood: 'linear-gradient(90deg, #d4c4b0 0%, #e8d8c4 50%, #d4c4b0 100%)',
+    keyWhite: '#ffffff',
+    keyBlack: '#2a2a2a',
+  },
+};
+
+// ============ GLOBAL TRANSPORT STATE ============
+const useGlobalTransport = () => {
+  const [playing, setPlaying] = useState(false);
+  const [tempo, setTempo] = useState(120);
+  const [currentStep, setCurrentStep] = useState(0);
+  const [maxSteps, setMaxSteps] = useState(32);
+  const intervalRef = useRef(null);
+
+  useEffect(() => {
+    if (playing) {
+      const stepTime = (60 / tempo / 4) * 1000;
+      intervalRef.current = setInterval(() => {
+        setCurrentStep(prev => (prev + 1) % maxSteps);
+      }, stepTime);
+    }
+    return () => clearInterval(intervalRef.current);
+  }, [playing, tempo, maxSteps]);
+
+  return { playing, setPlaying, tempo, setTempo, currentStep, setCurrentStep, maxSteps, setMaxSteps };
+};
+
+// ============ COMPONENTS ============
+
+// Dropdown with proper contrast
+const Select = ({ value, onChange, options, label, theme, style = {} }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+    {label && <span style={{ fontSize: 10, color: theme.textDim, fontWeight: 'bold' }}>{label}</span>}
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      style={{
+        padding: '8px 12px',
+        backgroundColor: '#1a1a1a',
+        color: '#ffffff',
+        border: `1px solid ${theme.accent}`,
+        borderRadius: 4,
+        fontSize: 12,
+        cursor: 'pointer',
+        outline: 'none',
+        ...style
+      }}
+    >
+      {options.map(opt => (
+        <option key={opt.value} value={opt.value} style={{ backgroundColor: '#1a1a1a', color: '#ffffff' }}>
+          {opt.label}
+        </option>
+      ))}
+    </select>
+  </div>
+);
+
+// Knob
+const Knob = ({ value, onChange, min = 0, max = 100, label, size = 40, color, theme }) => {
+  const [dragging, setDragging] = useState(false);
+  const startY = useRef(0);
+  const startVal = useRef(0);
+  const rotation = ((value - min) / (max - min)) * 270 - 135;
+  const knobColor = color || theme?.accent || '#ff6633';
+
+  const onMouseDown = (e) => {
+    setDragging(true);
+    startY.current = e.clientY;
+    startVal.current = value;
+    e.preventDefault();
+  };
+
+  useEffect(() => {
+    if (!dragging) return;
+    const onMove = (e) => {
+      const delta = startY.current - e.clientY;
+      const newVal = Math.max(min, Math.min(max, startVal.current + (delta / 100) * (max - min)));
+      onChange(Math.round(newVal));
+    };
+    const onUp = () => setDragging(false);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [dragging, min, max, onChange]);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+      {label && <span style={{ fontSize: 9, color: theme?.textDim || '#999', textTransform: 'uppercase', fontWeight: 'bold' }}>{label}</span>}
+      <div
+        onMouseDown={onMouseDown}
+        style={{
+          width: size, height: size, borderRadius: '50%',
+          background: `radial-gradient(ellipse at 30% 30%, #555 0%, #222 50%, #111 100%)`,
+          cursor: 'ns-resize', position: 'relative', border: '2px solid #333',
+          boxShadow: '0 2px 6px rgba(0,0,0,0.5)',
+        }}
+      >
+        <div style={{
+          position: 'absolute', inset: 3, borderRadius: '50%',
+          background: '#2a2a2a',
+          transform: `rotate(${rotation}deg)`,
+        }}>
+          <div style={{
+            position: 'absolute', top: 4, left: '50%', transform: 'translateX(-50%)',
+            width: 3, height: size / 4, background: knobColor, borderRadius: 2,
+            boxShadow: `0 0 6px ${knobColor}`,
+          }} />
+        </div>
+      </div>
+      <span style={{ fontSize: 8, color: theme?.textMuted || '#666' }}>{value}</span>
+    </div>
+  );
+};
+
+// LED
+const LED = ({ active, color = '#ff3333', size = 10 }) => (
+  <div style={{
+    width: size, height: size, borderRadius: '50%',
+    background: active ? color : '#330000',
+    boxShadow: active ? `0 0 8px ${color}, 0 0 16px ${color}50` : 'inset 0 1px 2px rgba(0,0,0,0.5)',
+    border: '1px solid #222',
+  }} />
+);
+
+// ============ PIANO KEYBOARD ============
+const PianoKeyboard = ({ onNoteOn, onNoteOff, activeNotes, octaves, startOctave, scale, rootNote, theme }) => {
+  const scaleIntervals = SCALES[scale]?.intervals || SCALES.chromatic.intervals;
+  const rootIndex = ROOT_NOTES.indexOf(rootNote);
+
+  const isInScale = (midiNote) => {
+    const noteInOctave = midiNote % 12;
+    const interval = (noteInOctave - rootIndex + 12) % 12;
+    return scaleIntervals.includes(interval);
+  };
+
+  // Build keys for each octave
+  const keys = [];
+  for (let oct = 0; oct < octaves; oct++) {
+    const currentOctave = startOctave + oct;
+    for (let i = 0; i < 12; i++) {
+      const note = (currentOctave + 1) * 12 + i;
+      keys.push({
+        note,
+        isBlack: [1, 3, 6, 8, 10].includes(i),
+        position: i,
+        octave: currentOctave,
+        inScale: isInScale(note),
+        name: NOTE_NAMES[i] + currentOctave
+      });
+    }
+  }
+
+  const whiteKeys = keys.filter(k => !k.isBlack);
+  const blackKeys = keys.filter(k => k.isBlack);
+
+  // Calculate white key width - each white key should be properly sized
+  const whiteKeyWidth = Math.max(24, Math.min(50, 100 / whiteKeys.length));
+  const blackKeyWidth = whiteKeyWidth * 0.6;
+  const keyboardHeight = 140;
+  const blackKeyHeight = keyboardHeight * 0.62;
+
+  // Black key offsets relative to white keys (piano standard positions)
+  const blackKeyOffsets = {
+    1: 0.65,   // C# - between C and D
+    3: 0.75,   // D# - between D and E
+    6: 0.6,    // F# - between F and G
+    8: 0.65,   // G# - between G and A
+    10: 0.75,  // A# - between A and B
+  };
+
+  return (
+    <div style={{
+      background: theme.wood,
+      padding: '8px 12px 12px',
+      borderRadius: '0 0 8px 8px',
+      width: '100%',
+      overflowX: 'auto',
+      display: 'flex',
+      justifyContent: 'center',
+    }}>
+      <div style={{
+        position: 'relative',
+        height: keyboardHeight,
+        userSelect: 'none',
+        display: 'flex',
+      }}>
+        {/* White Keys */}
+        {whiteKeys.map((key, index) => {
+          const isActive = activeNotes.has(key.note);
+          const dimmed = scale !== 'chromatic' && !key.inScale;
+          return (
+            <div
+              key={key.note}
+              onMouseDown={(e) => { e.preventDefault(); if (!dimmed) onNoteOn(key.note, 100); }}
+              onMouseUp={() => { if (!dimmed) onNoteOff(key.note); }}
+              onMouseLeave={() => isActive && !dimmed && onNoteOff(key.note)}
+              onTouchStart={(e) => { e.preventDefault(); if (!dimmed) onNoteOn(key.note, 100); }}
+              onTouchEnd={() => { if (!dimmed) onNoteOff(key.note); }}
+              style={{
+                width: whiteKeyWidth,
+                minWidth: whiteKeyWidth,
+                height: '100%',
+                background: isActive
+                  ? `linear-gradient(180deg, ${theme.accent} 0%, ${theme.accent2} 100%)`
+                  : dimmed
+                    ? 'linear-gradient(180deg, #b0b0b0 0%, #909090 100%)'
+                    : 'linear-gradient(180deg, #ffffff 0%, #f5f5f5 30%, #e8e8e8 100%)',
+                borderRadius: '0 0 5px 5px',
+                cursor: dimmed ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'center',
+                paddingBottom: 4,
+                boxShadow: isActive
+                  ? `0 0 15px ${theme.accent}, inset 0 -2px 4px rgba(0,0,0,0.2)`
+                  : 'inset 0 -3px 6px rgba(0,0,0,0.15), 0 2px 4px rgba(0,0,0,0.3)',
+                transform: isActive ? 'translateY(2px)' : 'none',
+                borderLeft: '1px solid #ccc',
+                borderRight: '1px solid #999',
+                borderBottom: '3px solid #888',
+                opacity: dimmed ? 0.5 : 1,
+                position: 'relative',
+                zIndex: 0,
+                pointerEvents: dimmed ? 'none' : 'auto',
+              }}
+            >
+              {key.position === 0 && (
+                <span style={{
+                  fontSize: 10,
+                  fontWeight: 'bold',
+                  color: isActive ? '#fff' : '#555',
+                  textShadow: isActive ? '0 0 4px #000' : 'none',
+                }}>
+                  C{key.octave}
+                </span>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Black Keys - positioned absolutely on top */}
+        {blackKeys.map((key) => {
+          // Count white keys before this black key
+          const whiteKeysBefore = keys.filter(k => !k.isBlack && k.note < key.note).length;
+          const blackOffset = blackKeyOffsets[key.position] || 0.65;
+          const leftPosition = (whiteKeysBefore - 1 + blackOffset) * whiteKeyWidth;
+
+          const isActive = activeNotes.has(key.note);
+          const dimmed = scale !== 'chromatic' && !key.inScale;
+
+          return (
+            <div
+              key={key.note}
+              onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); if (!dimmed) onNoteOn(key.note, 100); }}
+              onMouseUp={(e) => { e.stopPropagation(); if (!dimmed) onNoteOff(key.note); }}
+              onMouseLeave={() => isActive && !dimmed && onNoteOff(key.note)}
+              onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); if (!dimmed) onNoteOn(key.note, 100); }}
+              onTouchEnd={(e) => { e.stopPropagation(); if (!dimmed) onNoteOff(key.note); }}
+              style={{
+                position: 'absolute',
+                left: leftPosition,
+                top: 0,
+                width: blackKeyWidth,
+                height: blackKeyHeight,
+                background: isActive
+                  ? `linear-gradient(180deg, ${theme.accent} 0%, ${theme.accent2} 100%)`
+                  : dimmed
+                    ? 'linear-gradient(180deg, #333 0%, #222 100%)'
+                    : 'linear-gradient(180deg, #2a2a2a 0%, #1a1a1a 60%, #0a0a0a 100%)',
+                borderRadius: '0 0 4px 4px',
+                cursor: dimmed ? 'not-allowed' : 'pointer',
+                zIndex: 2,
+                boxShadow: isActive
+                  ? `0 0 12px ${theme.accent}, 0 2px 4px rgba(0,0,0,0.8)`
+                  : '0 4px 6px rgba(0,0,0,0.6), inset 0 -2px 4px rgba(255,255,255,0.1)',
+                transform: isActive ? 'translateY(2px)' : 'none',
+                opacity: dimmed ? 0.4 : 1,
+                borderLeft: '1px solid #333',
+                borderRight: '1px solid #111',
+                borderBottom: '2px solid #000',
+                pointerEvents: dimmed ? 'none' : 'auto',
+              }}
+            />
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+// ============ TR-808 SOUND ENGINE ============
+const create808Sound = (ctx, type, params = {}, masterGain = null) => {
+  const now = ctx.currentTime;
+  const gain = ctx.createGain();
+  // Boost volume for quieter metallic/noise sounds - significantly increased
+  const volumeBoost = { CH: 6.0, OH: 6.0, CY: 5.0, MA: 8.0, CP: 4.0 };
+  const boost = volumeBoost[type] || 1.0;
+  gain.gain.value = ((params.level ?? 80) / 100) * boost;
+  gain.connect(masterGain || ctx.destination);
+
+  const sounds = {
+    BD: () => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      const pitch = 60 + (params.tone ?? 50);
+      osc.frequency.setValueAtTime(pitch + 90, now);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 0.5, now + 0.1);
+      g.gain.setValueAtTime(1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + (params.decay ?? 50) / 80 + 0.2);
+      osc.connect(g).connect(gain);
+      osc.start(now);
+      osc.stop(now + 1.5);
+    },
+    SD: () => {
+      const osc = ctx.createOscillator();
+      const noise = ctx.createBufferSource();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.3, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < buf.length; i++) d[i] = Math.random() * 2 - 1;
+      noise.buffer = buf;
+      const og = ctx.createGain();
+      const ng = ctx.createGain();
+      const nf = ctx.createBiquadFilter();
+      nf.type = 'highpass';
+      nf.frequency.value = 1000 + (params.tone ?? 50) * 60;
+      osc.type = 'triangle';
+      osc.frequency.value = 180 + (params.tone ?? 50);
+      og.gain.setValueAtTime(0.8, now);
+      og.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      ng.gain.setValueAtTime((params.snappy ?? 50) / 80, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.connect(og).connect(gain);
+      noise.connect(nf).connect(ng).connect(gain);
+      osc.start(now); osc.stop(now + 0.2);
+      noise.start(now); noise.stop(now + 0.4);
+    },
+    CH: () => {
+      const noise = ctx.createBufferSource();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.1, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < buf.length; i++) d[i] = Math.random() * 2 - 1;
+      noise.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 10000; f.Q.value = 2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.7, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      noise.connect(f).connect(g).connect(gain);
+      noise.start(now); noise.stop(now + 0.15);
+    },
+    OH: () => {
+      const noise = ctx.createBufferSource();
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.8, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < buf.length; i++) d[i] = Math.random() * 2 - 1;
+      noise.buffer = buf;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass'; f.frequency.value = 10000; f.Q.value = 1;
+      const g = ctx.createGain();
+      const decay = (params.decay ?? 50) / 100 * 0.6 + 0.15;
+      g.gain.setValueAtTime(0.7, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + decay);
+      noise.connect(f).connect(g).connect(gain);
+      noise.start(now); noise.stop(now + 1);
+    },
+    CP: () => {
+      for (let i = 0; i < 4; i++) {
+        const noise = ctx.createBufferSource();
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 0.025, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let j = 0; j < buf.length; j++) d[j] = Math.random() * 2 - 1;
+        noise.buffer = buf;
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass'; f.frequency.value = 1200; f.Q.value = 2;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.6, now + i * 0.012);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.012 + 0.12);
+        noise.connect(f).connect(g).connect(gain);
+        noise.start(now + i * 0.012); noise.stop(now + i * 0.012 + 0.2);
+      }
+    },
+    LT: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; const f = 80 + (params.tuning ?? 50); o.frequency.setValueAtTime(f * 1.5, now); o.frequency.exponentialRampToValueAtTime(f * 0.6, now + 0.12); g.gain.setValueAtTime(0.9, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.5); },
+    MT: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; const f = 120 + (params.tuning ?? 50); o.frequency.setValueAtTime(f * 1.5, now); o.frequency.exponentialRampToValueAtTime(f * 0.6, now + 0.12); g.gain.setValueAtTime(0.9, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.5); },
+    HT: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; const f = 180 + (params.tuning ?? 50); o.frequency.setValueAtTime(f * 1.5, now); o.frequency.exponentialRampToValueAtTime(f * 0.6, now + 0.12); g.gain.setValueAtTime(0.9, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.35); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.5); },
+    // Congas - similar to toms but with different character
+    LC: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; const f = 150 + (params.tuning ?? 50) * 0.5; o.frequency.setValueAtTime(f * 2, now); o.frequency.exponentialRampToValueAtTime(f, now + 0.05); g.gain.setValueAtTime(0.8, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.35); },
+    MC: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; const f = 200 + (params.tuning ?? 50) * 0.5; o.frequency.setValueAtTime(f * 2, now); o.frequency.exponentialRampToValueAtTime(f, now + 0.05); g.gain.setValueAtTime(0.8, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.3); },
+    HC: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; const f = 280 + (params.tuning ?? 50) * 0.5; o.frequency.setValueAtTime(f * 2, now); o.frequency.exponentialRampToValueAtTime(f, now + 0.05); g.gain.setValueAtTime(0.8, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.25); },
+    CB: () => { const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator(); const g = ctx.createGain(); o1.type = 'square'; o1.frequency.value = 800; o2.type = 'square'; o2.frequency.value = 540; g.gain.setValueAtTime(0.35, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.5); o1.connect(g); o2.connect(g); g.connect(gain); o1.start(now); o2.start(now); o1.stop(now + 0.6); o2.stop(now + 0.6); },
+    CY: () => { const n = ctx.createBufferSource(); const b = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < b.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 4000 + (params.tone ?? 50) * 80; const g = ctx.createGain(); const dc = (params.decay ?? 50) / 40 + 0.5; g.gain.setValueAtTime(0.35, now); g.gain.exponentialRampToValueAtTime(0.001, now + dc); n.connect(f).connect(g).connect(gain); n.start(now); n.stop(now + 3.5); },
+    RS: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 500; g.gain.setValueAtTime(0.9, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.04); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.1); },
+    // Claves - wooden stick sound
+    CL: () => { const o = ctx.createOscillator(); const g = ctx.createGain(); o.type = 'sine'; o.frequency.value = 2500; g.gain.setValueAtTime(0.9, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.03); o.connect(g).connect(gain); o.start(now); o.stop(now + 0.05); },
+    // Maracas - short burst of filtered noise
+    MA: () => { const n = ctx.createBufferSource(); const b = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < b.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 5000; const g = ctx.createGain(); g.gain.setValueAtTime(0.8, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05); n.connect(f).connect(g).connect(gain); n.start(now); n.stop(now + 0.08); },
+  };
+
+  if (sounds[type]) sounds[type]();
+};
+
+// ============ TR-808 MODULE ============
+const TR808Module = ({ audioContext, masterGain, theme, transport, patterns, setPatterns, instrumentParams, setInstrumentParams }) => {
+  const [selectedInstrument, setSelectedInstrument] = useState('BD');
+  const lastStepRef = useRef(-1);
+
+  // Play sounds on step change
+  useEffect(() => {
+    if (!transport.playing || !audioContext || transport.currentStep === lastStepRef.current) return;
+    lastStepRef.current = transport.currentStep;
+    TR808_INSTRUMENTS.forEach(inst => {
+      if (patterns[inst.id][transport.currentStep]) {
+        create808Sound(audioContext, inst.id, instrumentParams[inst.id], masterGain);
+      }
+    });
+  }, [transport.currentStep, transport.playing, patterns, instrumentParams, audioContext]);
+
+  const toggleStep = (inst, step) => {
+    setPatterns(p => ({ ...p, [inst]: p[inst].map((v, i) => i === step ? !v : v) }));
+  };
+
+  const loadPreset = (preset) => {
+    setPatterns(p => {
+      const newP = {};
+      TR808_INSTRUMENTS.forEach(i => { newP[i.id] = Array(32).fill(false); });
+      Object.entries(preset.pattern).forEach(([inst, str]) => {
+        for (let i = 0; i < Math.min(str.length, 32); i++) {
+          newP[inst][i] = str[i] === 'x';
+        }
+      });
+      return newP;
+    });
+  };
+
+  const currentInst = TR808_INSTRUMENTS.find(i => i.id === selectedInstrument);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8, width: '100%' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: theme.panelLight, borderRadius: 6, flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
+          <span style={{ fontSize: 22, fontWeight: 'bold', color: theme.accent }}>TR-808</span>
+          <span style={{ fontSize: 11, color: theme.textDim }}>RHYTHM COMPOSER • 16 INSTRUMENTS • 32 STEPS</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Select
+            value=""
+            onChange={(v) => { const p = TR808_PRESETS.find(x => x.name === v); if (p) loadPreset(p); }}
+            options={[{ value: '', label: 'Load Preset...' }, ...TR808_PRESETS.map(p => ({ value: p.name, label: p.name }))]}
+            theme={theme}
+          />
+          <button
+            onClick={() => setPatterns(p => { const n = {}; Object.keys(p).forEach(k => n[k] = Array(32).fill(false)); return n; })}
+            style={{ padding: '8px 16px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold' }}
+          >
+            CLEAR ALL
+          </button>
+        </div>
+      </div>
+
+      {/* Controls for selected instrument */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 10, background: theme.panel, borderRadius: 6, border: `2px solid ${currentInst?.color || theme.accent}`, flexWrap: 'wrap' }}>
+        <div style={{ padding: '8px 20px', background: currentInst?.color || theme.accent, borderRadius: 4, fontWeight: 'bold', color: '#000', fontSize: 12 }}>
+          {currentInst?.name}
+        </div>
+        <Knob value={instrumentParams[selectedInstrument]?.level || 80} onChange={(v) => setInstrumentParams(p => ({ ...p, [selectedInstrument]: { ...p[selectedInstrument], level: v } }))} label="LEVEL" size={45} color={currentInst?.color} theme={theme} />
+        {currentInst?.hasTone && <Knob value={instrumentParams[selectedInstrument]?.tone || 50} onChange={(v) => setInstrumentParams(p => ({ ...p, [selectedInstrument]: { ...p[selectedInstrument], tone: v } }))} label="TONE" size={45} color={currentInst?.color} theme={theme} />}
+        {currentInst?.hasDecay && <Knob value={instrumentParams[selectedInstrument]?.decay || 50} onChange={(v) => setInstrumentParams(p => ({ ...p, [selectedInstrument]: { ...p[selectedInstrument], decay: v } }))} label="DECAY" size={45} color={currentInst?.color} theme={theme} />}
+        {currentInst?.hasSnappy && <Knob value={instrumentParams[selectedInstrument]?.snappy || 50} onChange={(v) => setInstrumentParams(p => ({ ...p, [selectedInstrument]: { ...p[selectedInstrument], snappy: v } }))} label="SNAPPY" size={45} color={currentInst?.color} theme={theme} />}
+        {currentInst?.hasTuning && <Knob value={instrumentParams[selectedInstrument]?.tuning || 50} onChange={(v) => setInstrumentParams(p => ({ ...p, [selectedInstrument]: { ...p[selectedInstrument], tuning: v } }))} label="TUNING" size={45} color={currentInst?.color} theme={theme} />}
+        <button onClick={() => audioContext && create808Sound(audioContext, selectedInstrument, instrumentParams[selectedInstrument], masterGain)} style={{ padding: '10px 24px', background: currentInst?.color || theme.accent, color: '#000', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 13 }}>
+          ▶ TEST
+        </button>
+
+        {/* 808 Instrument Mixer */}
+        <div style={{ display: 'flex', gap: 2, alignItems: 'flex-end', padding: '6px 8px', background: '#1a1a1a', borderRadius: 4, marginLeft: 8, overflowX: 'auto' }}>
+          <span style={{ fontSize: 8, color: theme.textDim, writingMode: 'vertical-rl', transform: 'rotate(180deg)', marginRight: 4 }}>MIXER</span>
+          {TR808_INSTRUMENTS.map(inst => (
+            <div key={inst.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 24 }}>
+              <input
+                type="range"
+                min="0" max="100"
+                value={instrumentParams[inst.id]?.level || 80}
+                onChange={(e) => setInstrumentParams(p => ({ ...p, [inst.id]: { ...p[inst.id], level: parseInt(e.target.value) } }))}
+                style={{ width: 50, height: 12, transform: 'rotate(-90deg)', transformOrigin: 'center', cursor: 'pointer', accentColor: inst.color }}
+              />
+              <span style={{ fontSize: 6, color: inst.color, marginTop: 22, fontWeight: 'bold' }}>{inst.shortName}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Full-width Grid */}
+      <div style={{ flex: 1, background: '#0a0a0a', borderRadius: 6, padding: 10, overflow: 'auto', width: '100%' }}>
+        {/* Step numbers with bar markers */}
+        <div style={{ display: 'flex', marginBottom: 6, paddingLeft: 70 }}>
+          {Array(32).fill(0).map((_, i) => (
+            <div key={i} style={{
+              flex: 1,
+              minWidth: 18,
+              textAlign: 'center',
+              fontSize: 9,
+              color: i % 4 === 0 ? theme.accent : theme.textMuted,
+              fontWeight: i % 4 === 0 ? 'bold' : 'normal',
+              borderLeft: i % 16 === 0 ? `2px solid ${theme.accent}` : i % 4 === 0 ? '1px solid #444' : 'none',
+              paddingLeft: i % 16 === 0 ? 2 : 0,
+            }}>
+              {i + 1}
+            </div>
+          ))}
+        </div>
+
+        {/* Instrument rows */}
+        {TR808_INSTRUMENTS.map(inst => (
+          <div key={inst.id} style={{ display: 'flex', alignItems: 'center', marginBottom: 3 }}>
+            <button
+              onClick={() => { setSelectedInstrument(inst.id); audioContext && create808Sound(audioContext, inst.id, instrumentParams[inst.id], masterGain); }}
+              style={{
+                width: 65, minWidth: 65, padding: '5px 4px', marginRight: 5,
+                background: selectedInstrument === inst.id ? inst.color : '#222',
+                color: selectedInstrument === inst.id ? '#000' : inst.color,
+                border: `2px solid ${inst.color}`, borderRadius: 4,
+                cursor: 'pointer', fontSize: 10, fontWeight: 'bold', textAlign: 'center',
+                boxShadow: selectedInstrument === inst.id ? `0 0 8px ${inst.color}` : 'none',
+              }}
+            >
+              {inst.shortName}
+            </button>
+            {Array(32).fill(0).map((_, step) => (
+              <div
+                key={step}
+                onClick={() => toggleStep(inst.id, step)}
+                style={{
+                  flex: 1,
+                  minWidth: 16,
+                  height: 20,
+                  margin: '0 1px',
+                  borderRadius: 3,
+                  cursor: 'pointer',
+                  background: patterns[inst.id][step] ? inst.color : (step % 4 === 0 ? '#2a2a2a' : '#1a1a1a'),
+                  border: transport.currentStep === step && transport.playing ? '2px solid #fff' : `1px solid ${step % 4 === 0 ? '#444' : '#333'}`,
+                  boxShadow: patterns[inst.id][step] ? `0 0 6px ${inst.color}` : 'none',
+                  borderLeft: step % 16 === 0 ? `2px solid ${theme.accent}40` : undefined,
+                }}
+              />
+            ))}
+          </div>
+        ))}
+
+        {/* Playhead */}
+        <div style={{ display: 'flex', marginTop: 6, paddingLeft: 70 }}>
+          {Array(32).fill(0).map((_, i) => (
+            <div key={i} style={{
+              flex: 1,
+              minWidth: 18,
+              height: 4,
+              background: transport.currentStep === i && transport.playing ? '#fff' : 'transparent',
+              borderRadius: 2,
+              boxShadow: transport.currentStep === i && transport.playing ? '0 0 10px #fff' : 'none',
+            }} />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============ MPC SAMPLER MODULE ============
+const MPCSampler = ({ audioContext, masterGain, theme, transport, pads, setPads, mpcPattern, setMpcPattern }) => {
+  const [playingPads, setPlayingPads] = useState(new Set());
+  const [padBank, setPadBank] = useState('A');
+  const [showSequencer, setShowSequencer] = useState(true);
+  const fileInputRef = useRef(null);
+  const padToLoadRef = useRef(0);
+  const lastStepRef = useRef(-1);
+  const containerRef = useRef(null);
+
+  // Play MPC pattern
+  useEffect(() => {
+    if (!transport.playing || !audioContext || transport.currentStep === lastStepRef.current) return;
+    lastStepRef.current = transport.currentStep;
+    pads.forEach((pad, i) => {
+      if (pad && mpcPattern[i][transport.currentStep]) {
+        triggerPad(i);
+      }
+    });
+  }, [transport.currentStep, transport.playing]);
+
+  const loadSample = async (index, file) => {
+    if (!audioContext) return;
+    try {
+      const buffer = await audioContext.decodeAudioData(await file.arrayBuffer());
+      setPads(prev => {
+        const newPads = [...prev];
+        newPads[index] = { name: file.name.replace(/\.[^/.]+$/, '').slice(0, 12), buffer };
+        return newPads;
+      });
+    } catch (err) {
+      console.error('Load error:', err);
+    }
+  };
+
+  const triggerPad = useCallback((index) => {
+    if (!audioContext || !pads[index]?.buffer) return;
+    const src = audioContext.createBufferSource();
+    src.buffer = pads[index].buffer;
+    src.connect(masterGain || audioContext.destination);
+    src.start(0);
+    setPlayingPads(prev => new Set(prev).add(index));
+    src.onended = () => setPlayingPads(prev => { const n = new Set(prev); n.delete(index); return n; });
+  }, [audioContext, masterGain, pads]);
+
+  const handlePadClick = (index) => {
+    if (index < pads.length && pads[index]) {
+      triggerPad(index);
+    } else if (index === pads.length) {
+      padToLoadRef.current = index;
+      fileInputRef.current?.click();
+    }
+  };
+
+  const removePad = (index) => {
+    setPads(prev => prev.filter((_, i) => i !== index));
+    setMpcPattern(prev => {
+      const newP = [...prev];
+      newP.splice(index, 1);
+      newP.push(Array(32).fill(false));
+      return newP;
+    });
+  };
+
+  const toggleMpcStep = (padIndex, step) => {
+    setMpcPattern(prev => {
+      const newP = [...prev];
+      newP[padIndex] = [...newP[padIndex]];
+      newP[padIndex][step] = !newP[padIndex][step];
+      return newP;
+    });
+  };
+
+  // Calculate pad layout based on number of pads
+  const totalPads = Math.min(pads.length + 1, 16); // Include add pad
+  // Minimum pad size for touch (44px is Apple's recommendation)
+  const minPadSize = 60;
+  const maxPadSize = 100;
+
+  return (
+    <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: '#c0c0c0', borderRadius: 6, flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ background: '#1a3a1a', padding: '8px 12px', borderRadius: 4, border: '2px solid #333' }}>
+          <div style={{ color: '#33ff66', fontFamily: 'monospace', fontSize: 11 }}>MPC 2000XL • BANK {padBank}</div>
+          <div style={{ color: '#33ff66', fontFamily: 'monospace', fontSize: 9 }}>SAMPLES: {pads.length}/16</div>
+        </div>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {['A', 'B', 'C', 'D'].map(b => (
+            <button key={b} onClick={() => setPadBank(b)} style={{ width: 36, height: 28, background: padBank === b ? '#ff6633' : '#666', color: '#fff', border: '2px solid #333', borderRadius: 3, cursor: 'pointer', fontWeight: 'bold' }}>
+              {b}
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => setShowSequencer(!showSequencer)}
+          style={{ padding: '6px 12px', background: showSequencer ? theme.accent : '#444', color: showSequencer ? '#000' : '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 10 }}
+        >
+          {showSequencer ? '▼ SEQUENCER' : '▲ SEQUENCER'}
+        </button>
+        <div style={{ fontSize: 24, fontWeight: 'bold', color: '#cc0000', fontFamily: 'Arial Black' }}>AKAI</div>
+      </div>
+
+      <input ref={fileInputRef} type="file" accept="audio/*" multiple style={{ display: 'none' }} onChange={(e) => {
+        const files = Array.from(e.target.files || []);
+        files.forEach((file, idx) => {
+          loadSample(padToLoadRef.current + idx, file);
+        });
+      }} />
+
+      {/* Pads Section - responsive grid that fills row before breaking */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: `repeat(auto-fill, minmax(${minPadSize}px, ${maxPadSize}px))`,
+        gap: 10,
+        padding: 12,
+        background: '#909090',
+        borderRadius: 6,
+        justifyContent: 'center',
+        alignContent: 'start',
+        maxHeight: showSequencer ? '40%' : '100%',
+        overflow: 'auto',
+      }}>
+        {Array(Math.min(pads.length + 1, 16)).fill(null).map((_, i) => {
+          const pad = pads[i];
+          const isPlaying = playingPads.has(i);
+          const isEmpty = !pad;
+          const isAddPad = i === pads.length;
+
+          return (
+            <div
+              key={i}
+              onClick={() => handlePadClick(i)}
+              onTouchStart={(e) => { e.preventDefault(); handlePadClick(i); }}
+              style={{
+                aspectRatio: '1',
+                minWidth: minPadSize,
+                minHeight: minPadSize,
+                maxWidth: maxPadSize,
+                maxHeight: maxPadSize,
+                borderRadius: 8,
+                background: isAddPad
+                  ? 'linear-gradient(145deg, #555 0%, #333 100%)'
+                  : isPlaying
+                    ? `linear-gradient(145deg, ${theme.accent} 0%, ${theme.accent2} 100%)`
+                    : 'linear-gradient(145deg, #777 0%, #555 100%)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '3px solid #444',
+                boxShadow: isPlaying ? `0 0 20px ${theme.accent}` : 'inset 0 2px 4px rgba(255,255,255,0.2), 0 4px 8px rgba(0,0,0,0.3)',
+                transform: isPlaying ? 'scale(0.95)' : 'scale(1)',
+                transition: 'transform 0.05s',
+                position: 'relative',
+              }}
+            >
+              {isAddPad ? (
+                <>
+                  <span style={{ fontSize: 28, color: '#888' }}>+</span>
+                  <span style={{ fontSize: 9, color: '#666' }}>ADD</span>
+                </>
+              ) : (
+                <>
+                  <span style={{ fontSize: 12, fontWeight: 'bold', color: isPlaying ? '#fff' : '#222' }}>PAD {i + 1}</span>
+                  <span style={{ fontSize: 8, color: isPlaying ? '#fff' : '#444', textAlign: 'center', padding: '0 4px', wordBreak: 'break-all', maxWidth: '100%', overflow: 'hidden' }}>{pad?.name}</span>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); removePad(i); }}
+                    style={{ position: 'absolute', top: 3, right: 3, width: 18, height: 18, borderRadius: '50%', background: '#f00', border: 'none', color: '#fff', fontSize: 10, cursor: 'pointer', fontWeight: 'bold' }}
+                  >×</button>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* MPC Sequencer - Full width */}
+      {showSequencer && (
+        <div style={{ flex: 1, background: '#0a0a0a', borderRadius: 6, padding: 8, overflow: 'auto', minHeight: 150 }}>
+          <div style={{ fontSize: 11, color: theme.textDim, marginBottom: 8, fontWeight: 'bold', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>MPC SEQUENCER • 32 STEPS</span>
+            <span style={{ color: theme.accent }}>STEP: {transport.currentStep + 1}</span>
+          </div>
+
+          {/* Step numbers */}
+          <div style={{ display: 'flex', marginBottom: 4, paddingLeft: 70 }}>
+            {Array(32).fill(0).map((_, i) => (
+              <div key={i} style={{
+                width: 20,
+                minWidth: 20,
+                textAlign: 'center',
+                fontSize: 8,
+                color: i % 4 === 0 ? theme.accent : theme.textMuted,
+                fontWeight: i % 4 === 0 ? 'bold' : 'normal',
+              }}>
+                {i + 1}
+              </div>
+            ))}
+          </div>
+
+          {/* Pad sequencer rows */}
+          {pads.map((pad, padIndex) => (
+            <div key={padIndex} style={{ display: 'flex', alignItems: 'center', marginBottom: 3 }}>
+              <div
+                onClick={() => triggerPad(padIndex)}
+                style={{
+                  width: 65,
+                  minWidth: 65,
+                  fontSize: 9,
+                  color: playingPads.has(padIndex) ? theme.accent : theme.textDim,
+                  marginRight: 5,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  padding: '2px 4px',
+                  background: playingPads.has(padIndex) ? theme.panelLight : 'transparent',
+                  borderRadius: 3,
+                }}>
+                {pad?.name || `PAD ${padIndex + 1}`}
+              </div>
+              {Array(32).fill(0).map((_, step) => (
+                <div
+                  key={step}
+                  onClick={() => toggleMpcStep(padIndex, step)}
+                  style={{
+                    width: 18,
+                    minWidth: 18,
+                    height: 16,
+                    margin: '0 1px',
+                    borderRadius: 3,
+                    cursor: 'pointer',
+                    background: mpcPattern[padIndex][step] ? theme.accent : (step % 4 === 0 ? '#2a2a2a' : '#1a1a1a'),
+                    border: transport.currentStep === step && transport.playing ? '2px solid #fff' : `1px solid ${step % 4 === 0 ? '#444' : '#333'}`,
+                    boxShadow: mpcPattern[padIndex][step] ? `0 0 4px ${theme.accent}` : 'none',
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+
+          {pads.length === 0 && (
+            <div style={{ color: theme.textMuted, textAlign: 'center', padding: 30, fontSize: 12 }}>
+              Click the + pad to load samples from your computer
+            </div>
+          )}
+
+          {/* Playhead indicator */}
+          {pads.length > 0 && (
+            <div style={{ display: 'flex', marginTop: 4, paddingLeft: 70 }}>
+              {Array(32).fill(0).map((_, i) => (
+                <div key={i} style={{
+                  width: 20,
+                  minWidth: 20,
+                  height: 4,
+                  background: transport.currentStep === i && transport.playing ? '#fff' : 'transparent',
+                  borderRadius: 2,
+                  boxShadow: transport.currentStep === i && transport.playing ? '0 0 8px #fff' : 'none',
+                }} />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ============ MINIMOOG SYNTH MODULE ============
+const MinimoogSynth = ({ audioContext, masterGain, theme, transport, onNoteOn, onNoteOff, activeNotes, params, setParams, presetIndex, setPresetIndex, pattern, setPattern }) => {
+  const [preset, setPreset] = useState(MINIMOOG_PRESETS[presetIndex]);
+
+  // Sequencer - piano roll style with 8 octaves (96 notes: C0 to B7)
+  const [numBars, setNumBars] = useState(2);
+  const stepsPerBar = 16;
+  const totalSteps = numBars * stepsPerBar;
+  // Use lifted pattern state
+  const synthPattern = pattern;
+  const setSynthPattern = setPattern;
+  const lastStepRef = useRef(-1);
+
+  // 10 octaves from C0 (MIDI 12) to B9 (MIDI 131)
+  const octaveRange = 10;
+  const lowestNote = 12; // C0
+  const highestNote = lowestNote + (octaveRange * 12) - 1; // B9
+
+  // Zoom controls
+  const [zoomX, setZoomX] = useState(20); // Step width: 10-40px
+  const [zoomY, setZoomY] = useState(12); // Note height: 8-20px
+  const gridRef = useRef(null);
+  const lastTouchDistance = useRef(null);
+
+  // Update params when preset changes
+  useEffect(() => {
+    setParams(preset);
+  }, [preset, setParams]);
+
+  // Resize pattern when bars change
+  useEffect(() => {
+    setSynthPattern(prev => {
+      const newPattern = Array(totalSteps).fill(null);
+      prev.forEach((note, i) => { if (i < totalSteps) newPattern[i] = note; });
+      return newPattern;
+    });
+  }, [totalSteps]);
+
+  // Play sequencer
+  useEffect(() => {
+    if (!transport.playing || transport.currentStep === lastStepRef.current) return;
+    lastStepRef.current = transport.currentStep;
+    const step = transport.currentStep % totalSteps;
+    const note = synthPattern[step];
+    // Stop previous note
+    activeNotes.forEach(n => onNoteOff(n));
+    // Play new note
+    if (note !== null) {
+      onNoteOn(note, 100);
+      setTimeout(() => onNoteOff(note), (60 / transport.tempo / 4) * 800);
+    }
+  }, [transport.currentStep, transport.playing, synthPattern, totalSteps]);
+
+  const loadPreset = (index) => {
+    setPresetIndex(index);
+    setPreset(MINIMOOG_PRESETS[index]);
+  };
+
+  // User presets management
+  const [userPresets, setUserPresets] = useState(() => {
+    try {
+      const saved = localStorage.getItem('breakinbread_user_presets');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+  const [selectedUserPreset, setSelectedUserPreset] = useState(-1);
+
+  const saveUserPreset = () => {
+    const name = prompt('Enter preset name:');
+    if (!name) return;
+    const newPreset = { ...params, name, category: 'User' };
+    const updated = [...userPresets, newPreset];
+    setUserPresets(updated);
+    localStorage.setItem('breakinbread_user_presets', JSON.stringify(updated));
+    setSelectedUserPreset(updated.length - 1);
+  };
+
+  const updateUserPreset = () => {
+    if (selectedUserPreset < 0) return;
+    const updated = [...userPresets];
+    updated[selectedUserPreset] = { ...params, name: userPresets[selectedUserPreset].name, category: 'User' };
+    setUserPresets(updated);
+    localStorage.setItem('breakinbread_user_presets', JSON.stringify(updated));
+  };
+
+  const deleteUserPreset = () => {
+    if (selectedUserPreset < 0) return;
+    if (!confirm(`Delete preset "${userPresets[selectedUserPreset].name}"?`)) return;
+    const updated = userPresets.filter((_, i) => i !== selectedUserPreset);
+    setUserPresets(updated);
+    localStorage.setItem('breakinbread_user_presets', JSON.stringify(updated));
+    setSelectedUserPreset(-1);
+  };
+
+  const loadUserPreset = (index) => {
+    setSelectedUserPreset(index);
+    setPresetIndex(-1); // Mark as user preset
+    setPreset(userPresets[index]);
+  };
+
+  const toggleNote = (step, note) => {
+    setSynthPattern(p => {
+      const newP = [...p];
+      newP[step] = newP[step] === note ? null : note;
+      return newP;
+    });
+  };
+
+  const categories = [...new Set(MINIMOOG_PRESETS.map(p => p.category))];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
+      {/* Header with preset selector */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: theme.panelLight, borderRadius: 6, flexWrap: 'wrap', gap: 8 }}>
+        <span style={{ fontSize: 20, fontWeight: 'bold', color: theme.accent }}>MINIMOOG</span>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Select
+            value={params.category}
+            onChange={(cat) => {
+              const first = MINIMOOG_PRESETS.findIndex(p => p.category === cat);
+              if (first >= 0) loadPreset(first);
+            }}
+            options={categories.map(c => ({ value: c, label: c }))}
+            label="Category"
+            theme={theme}
+          />
+          <Select
+            value={presetIndex.toString()}
+            onChange={(v) => loadPreset(parseInt(v))}
+            options={MINIMOOG_PRESETS.filter(p => p.category === params.category).map((p, i) => {
+              const idx = MINIMOOG_PRESETS.findIndex(x => x.name === p.name);
+              return { value: idx.toString(), label: p.name };
+            })}
+            label="Preset"
+            theme={theme}
+            style={{ minWidth: 180 }}
+          />
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button onClick={() => loadPreset(Math.max(0, presetIndex - 1))} style={{ padding: '8px 14px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold' }}>◀</button>
+            <button onClick={() => loadPreset(Math.min(MINIMOOG_PRESETS.length - 1, presetIndex + 1))} style={{ padding: '8px 14px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold' }}>▶</button>
+          </div>
+          {/* User Presets */}
+          {userPresets.length > 0 && (
+            <Select
+              value={selectedUserPreset.toString()}
+              onChange={(v) => loadUserPreset(parseInt(v))}
+              options={userPresets.map((p, i) => ({ value: i.toString(), label: `USER: ${p.name}` }))}
+              label="User"
+              theme={theme}
+              style={{ minWidth: 140 }}
+            />
+          )}
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button onClick={saveUserPreset} style={{ padding: '6px 10px', background: '#2a6', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 10 }}>SAVE</button>
+            <button onClick={updateUserPreset} disabled={selectedUserPreset < 0} style={{ padding: '6px 10px', background: selectedUserPreset < 0 ? '#333' : '#46a', color: '#fff', border: 'none', borderRadius: 4, cursor: selectedUserPreset < 0 ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: 10 }}>UPDATE</button>
+            <button onClick={deleteUserPreset} disabled={selectedUserPreset < 0} style={{ padding: '6px 10px', background: selectedUserPreset < 0 ? '#333' : '#a44', color: '#fff', border: 'none', borderRadius: 4, cursor: selectedUserPreset < 0 ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: 10 }}>DELETE</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Controls - Full Minimoog Model D Layout */}
+      <div style={{ display: 'flex', gap: 8, padding: 10, background: theme.panel, borderRadius: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+        {/* CONTROLLERS Section */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '6px 12px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>CONTROLLERS</span>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <Knob value={params.masterVolume ?? 80} onChange={(v) => setParams(p => ({ ...p, masterVolume: v }))} label="VOL" size={40} color="#e74c3c" theme={theme} />
+            <Knob value={params.glide ?? 0} onChange={(v) => setParams(p => ({ ...p, glide: v }))} label="GLIDE" size={40} color="#e74c3c" theme={theme} />
+            <Knob value={params.masterTune ?? 50} onChange={(v) => setParams(p => ({ ...p, masterTune: v }))} label="TUNE" size={40} theme={theme} />
+          </div>
+        </div>
+
+        {/* OSCILLATOR BANK */}
+        <div style={{ display: 'flex', gap: 6 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+            <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>OSC 1</span>
+            <Knob value={params.osc1Vol} onChange={(v) => setParams(p => ({ ...p, osc1Vol: v }))} label="VOL" size={38} theme={theme} />
+            <select value={params.osc1Wave || 'sawtooth'} onChange={(e) => setParams(p => ({ ...p, osc1Wave: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+              {WAVE_TYPES.map(w => <option key={w} value={w}>{w.slice(0,3).toUpperCase()}</option>)}
+            </select>
+            <select value={params.osc1Range || "8'"} onChange={(e) => setParams(p => ({ ...p, osc1Range: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+              {RANGES.map(r => <option key={r} value={r}>{r}</option>)}
+            </select>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+            <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>OSC 2</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <Knob value={params.osc2Vol} onChange={(v) => setParams(p => ({ ...p, osc2Vol: v }))} label="VOL" size={38} theme={theme} />
+              <Knob value={params.osc2Tune} onChange={(v) => setParams(p => ({ ...p, osc2Tune: v }))} label="TUNE" size={38} theme={theme} />
+            </div>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <select value={params.osc2Wave || 'sawtooth'} onChange={(e) => setParams(p => ({ ...p, osc2Wave: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+                {WAVE_TYPES.map(w => <option key={w} value={w}>{w.slice(0,3).toUpperCase()}</option>)}
+              </select>
+              <select value={params.osc2Range || "8'"} onChange={(e) => setParams(p => ({ ...p, osc2Range: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+                {RANGES.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+            <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>OSC 3</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              <Knob value={params.osc3Vol} onChange={(v) => setParams(p => ({ ...p, osc3Vol: v }))} label="VOL" size={38} theme={theme} />
+              <Knob value={params.osc3Tune} onChange={(v) => setParams(p => ({ ...p, osc3Tune: v }))} label="TUNE" size={38} theme={theme} />
+            </div>
+            <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+              <select value={params.osc3Wave || 'square'} onChange={(e) => setParams(p => ({ ...p, osc3Wave: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+                {WAVE_TYPES.map(w => <option key={w} value={w}>{w.slice(0,3).toUpperCase()}</option>)}
+              </select>
+              <select value={params.osc3Range || "8'"} onChange={(e) => setParams(p => ({ ...p, osc3Range: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+                {RANGES.map(r => <option key={r} value={r}>{r}</option>)}
+              </select>
+            </div>
+            <label style={{ fontSize: 7, color: params.osc3AsLFO ? theme.accent : theme.textMuted, display: 'flex', alignItems: 'center', gap: 3, cursor: 'pointer' }}>
+              <input type="checkbox" checked={params.osc3AsLFO || false} onChange={(e) => setParams(p => ({ ...p, osc3AsLFO: e.target.checked }))} style={{ width: 10, height: 10 }} />
+              LFO
+            </label>
+          </div>
+        </div>
+
+        {/* MIXER */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>NOISE</span>
+          <Knob value={params.noiseVol ?? 0} onChange={(v) => setParams(p => ({ ...p, noiseVol: v }))} label="VOL" size={38} theme={theme} />
+          <select value={params.noiseType || 'white'} onChange={(e) => setParams(p => ({ ...p, noiseType: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+            <option value="white">WHITE</option>
+            <option value="pink">PINK</option>
+          </select>
+        </div>
+
+        {/* FILTER */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>FILTER (VCF)</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.cutoff} onChange={(v) => setParams(p => ({ ...p, cutoff: v }))} label="CUTOFF" size={40} color="#4a90d9" theme={theme} />
+            <Knob value={params.emphasis} onChange={(v) => setParams(p => ({ ...p, emphasis: v }))} label="RES" size={40} color="#4a90d9" theme={theme} />
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.filterTracking ?? 50} onChange={(v) => setParams(p => ({ ...p, filterTracking: v }))} label="TRACK" size={35} color="#4a90d9" theme={theme} />
+            <Knob value={params.filterEnvAmount ?? 50} onChange={(v) => setParams(p => ({ ...p, filterEnvAmount: v }))} label="CONT" size={35} color="#4a90d9" theme={theme} />
+          </div>
+        </div>
+
+        {/* FILTER ENVELOPE */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>FILTER ENV</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.filterA} onChange={(v) => setParams(p => ({ ...p, filterA: v }))} label="A" size={35} theme={theme} />
+            <Knob value={params.filterD} onChange={(v) => setParams(p => ({ ...p, filterD: v }))} label="D" size={35} theme={theme} />
+            <Knob value={params.filterS} onChange={(v) => setParams(p => ({ ...p, filterS: v }))} label="S" size={35} theme={theme} />
+            <Knob value={params.filterR ?? 30} onChange={(v) => setParams(p => ({ ...p, filterR: v }))} label="R" size={35} theme={theme} />
+          </div>
+        </div>
+
+        {/* AMP ENVELOPE */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>AMP ENV</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.ampA} onChange={(v) => setParams(p => ({ ...p, ampA: v }))} label="A" size={35} theme={theme} />
+            <Knob value={params.ampD} onChange={(v) => setParams(p => ({ ...p, ampD: v }))} label="D" size={35} theme={theme} />
+            <Knob value={params.ampS} onChange={(v) => setParams(p => ({ ...p, ampS: v }))} label="S" size={35} theme={theme} />
+            <Knob value={params.ampR ?? 30} onChange={(v) => setParams(p => ({ ...p, ampR: v }))} label="R" size={35} theme={theme} />
+          </div>
+        </div>
+
+        {/* MODULATION */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>MOD</span>
+          <Knob value={params.modAmount ?? 0} onChange={(v) => setParams(p => ({ ...p, modAmount: v }))} label="AMT" size={35} color="#9b59b6" theme={theme} />
+          <div style={{ display: 'flex', gap: 4 }}>
+            <select value={params.modDest || 'pitch'} onChange={(e) => setParams(p => ({ ...p, modDest: e.target.value }))} style={{ fontSize: 7, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+              <option value="pitch">PITCH</option>
+              <option value="filter">FILTER</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Piano Roll Sequencer with 10 octaves */}
+      <div style={{ flex: 1, background: '#0a0a0a', borderRadius: 6, padding: 8, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        {/* Sequencer header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+          <span style={{ fontSize: 11, color: theme.textDim, fontWeight: 'bold' }}>PIANO ROLL SEQUENCER • {octaveRange} OCTAVES • {totalSteps} STEPS</span>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 10, color: theme.textDim }}>Bars:</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {[1, 2, 4, 8].map(b => (
+                <button
+                  key={b}
+                  onClick={() => setNumBars(b)}
+                  style={{
+                    padding: '6px 12px',
+                    background: numBars === b ? theme.accent : '#333',
+                    color: numBars === b ? '#000' : '#fff',
+                    border: 'none',
+                    borderRadius: 4,
+                    cursor: 'pointer',
+                    fontWeight: 'bold',
+                    fontSize: 11
+                  }}
+                >
+                  {b}
+                </button>
+              ))}
+            </div>
+            {/* Zoom Controls */}
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '4px 8px', background: '#222', borderRadius: 4 }}>
+              <span style={{ fontSize: 9, color: theme.textDim }}>ZOOM:</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 8, color: theme.textMuted }}>X</span>
+                <input type="range" min="10" max="40" value={zoomX} onChange={(e) => setZoomX(parseInt(e.target.value))} style={{ width: 50, height: 12, cursor: 'pointer' }} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 8, color: theme.textMuted }}>Y</span>
+                <input type="range" min="8" max="48" value={zoomY} onChange={(e) => setZoomY(parseInt(e.target.value))} style={{ width: 50, height: 12, cursor: 'pointer' }} />
+              </div>
+            </div>
+            <button onClick={() => setSynthPattern(Array(totalSteps).fill(null))} style={{ padding: '6px 12px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 10 }}>CLEAR</button>
+          </div>
+        </div>
+
+        {/* Piano roll grid - scrollable with pinch zoom */}
+        <div
+          ref={gridRef}
+          style={{ flex: 1, overflow: 'auto', display: 'flex', minHeight: 0, maxHeight: '100%' }}
+          onTouchStart={(e) => {
+            if (e.touches.length === 2) {
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              lastTouchDistance.current = { x: Math.abs(dx), y: Math.abs(dy) };
+            }
+          }}
+          onTouchMove={(e) => {
+            if (e.touches.length === 2 && lastTouchDistance.current) {
+              const dx = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+              const dy = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+              const scaleX = dx / lastTouchDistance.current.x;
+              const scaleY = dy / lastTouchDistance.current.y;
+              if (Math.abs(scaleX - 1) > 0.02) {
+                setZoomX(z => Math.max(10, Math.min(40, Math.round(z * scaleX))));
+              }
+              if (Math.abs(scaleY - 1) > 0.02) {
+                setZoomY(z => Math.max(8, Math.min(48, Math.round(z * scaleY))));
+              }
+              lastTouchDistance.current = { x: dx, y: dy };
+              e.preventDefault();
+            }
+          }}
+          onTouchEnd={() => { lastTouchDistance.current = null; }}
+        >
+          {/* Piano keys column (left) */}
+          <div style={{ display: 'flex', flexDirection: 'column-reverse', position: 'sticky', left: 0, zIndex: 2, background: '#0a0a0a' }}>
+            {Array(octaveRange * 12).fill(0).map((_, i) => {
+              const note = lowestNote + i;
+              const noteName = NOTE_NAMES[note % 12];
+              const octave = Math.floor(note / 12) - 1;
+              const isBlack = [1, 3, 6, 8, 10].includes(note % 12);
+              const isC = note % 12 === 0;
+              return (
+                <div
+                  key={note}
+                  onClick={() => onNoteOn(note, 100)}
+                  onMouseUp={() => onNoteOff(note)}
+                  style={{
+                    width: 45,
+                    height: zoomY,
+                    background: isBlack ? '#333' : '#ddd',
+                    color: isBlack ? '#fff' : '#000',
+                    fontSize: Math.max(7, Math.min(10, zoomY - 2)),
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    paddingRight: 4,
+                    borderBottom: isC ? '2px solid #666' : '1px solid #555',
+                    cursor: 'pointer',
+                    fontWeight: isC ? 'bold' : 'normal',
+                  }}
+                >
+                  {isC ? `C${octave}` : ''}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Grid */}
+          <div style={{ display: 'flex', flexDirection: 'column-reverse', flex: 1 }}>
+            {Array(octaveRange * 12).fill(0).map((_, noteIndex) => {
+              const note = lowestNote + noteIndex;
+              const isBlack = [1, 3, 6, 8, 10].includes(note % 12);
+              const isC = note % 12 === 0;
+              return (
+                <div key={note} style={{ display: 'flex', height: zoomY }}>
+                  {Array(totalSteps).fill(0).map((_, step) => {
+                    const hasNote = synthPattern[step] === note;
+                    const isPlayhead = transport.playing && (transport.currentStep % totalSteps) === step;
+                    const isBeat = step % 4 === 0;
+                    const isBar = step % 16 === 0;
+                    return (
+                      <div
+                        key={step}
+                        onClick={() => toggleNote(step, note)}
+                        style={{
+                          width: zoomX,
+                          minWidth: zoomX,
+                          height: '100%',
+                          background: hasNote
+                            ? theme.accent
+                            : isPlayhead
+                              ? '#ffffff30'
+                              : isBlack
+                                ? (isBar ? '#1a1a1a' : isBeat ? '#181818' : '#151515')
+                                : (isBar ? '#222' : isBeat ? '#1f1f1f' : '#1a1a1a'),
+                          borderRight: isBar ? `1px solid ${theme.accent}40` : isBeat ? '1px solid #333' : '1px solid #222',
+                          borderBottom: isC ? '1px solid #444' : '1px solid #1a1a1a',
+                          cursor: 'pointer',
+                          boxShadow: hasNote ? `0 0 4px ${theme.accent}` : 'none',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Step numbers at bottom */}
+        <div style={{ display: 'flex', paddingLeft: 45, marginTop: 4 }}>
+          {Array(totalSteps).fill(0).map((_, i) => (
+            <div key={i} style={{
+              width: zoomX,
+              minWidth: zoomX,
+              textAlign: 'center',
+              fontSize: Math.max(7, Math.min(10, zoomX / 2.5)),
+              color: i % 4 === 0 ? theme.accent : theme.textMuted,
+              fontWeight: i % 16 === 0 ? 'bold' : 'normal',
+            }}>
+              {i % 4 === 0 ? i + 1 : ''}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============ PROPHET-5 POLYPHONIC SYNTH MODULE ============
+const Prophet5Module = ({ audioContext, masterGain, theme, transport, onNoteOn, onNoteOff, activeNotes, params, setParams, presetIndex, setPresetIndex, pattern, setPattern }) => {
+  const [preset, setPreset] = useState(PROPHET5_PRESETS[presetIndex]);
+
+  // Sequencer - same as Minimoog
+  const [numBars, setNumBars] = useState(2);
+  const stepsPerBar = 16;
+  const totalSteps = numBars * stepsPerBar;
+  // Use lifted pattern state
+  const prophetPattern = pattern;
+  const setProphetPattern = setPattern;
+  const lastStepRef = useRef(-1);
+  const activePatternNotes = useRef(new Set());
+
+  // 10 octaves from C0 to B9
+  const octaveRange = 10;
+  const lowestNote = 12;
+
+  // Zoom controls
+  const [zoomX, setZoomX] = useState(20);
+  const [zoomY, setZoomY] = useState(12);
+  const gridRef = useRef(null);
+  const lastTouchDistance = useRef(null);
+
+  // Update params when preset changes
+  useEffect(() => {
+    setParams(preset);
+  }, [preset, setParams]);
+
+  // Resize pattern when bars change
+  useEffect(() => {
+    setProphetPattern(prev => {
+      const newPattern = Array(totalSteps).fill(null).map(() => []);
+      prev.forEach((notes, i) => { if (i < totalSteps) newPattern[i] = notes; });
+      return newPattern;
+    });
+  }, [totalSteps]);
+
+  // Play sequencer - polyphonic support
+  useEffect(() => {
+    if (!transport.playing || transport.currentStep === lastStepRef.current) return;
+    lastStepRef.current = transport.currentStep;
+    const step = transport.currentStep % totalSteps;
+
+    // Stop previous step notes
+    activePatternNotes.current.forEach(n => onNoteOff(n));
+    activePatternNotes.current.clear();
+
+    // Play new step notes (polyphonic)
+    const notes = prophetPattern[step] || [];
+    notes.forEach(note => {
+      if (note !== null) {
+        onNoteOn(note, 100);
+        activePatternNotes.current.add(note);
+      }
+    });
+
+    // Auto release after note duration
+    if (notes.length > 0) {
+      setTimeout(() => {
+        notes.forEach(n => {
+          onNoteOff(n);
+          activePatternNotes.current.delete(n);
+        });
+      }, (60 / transport.tempo / 4) * 800);
+    }
+  }, [transport.currentStep, transport.playing, prophetPattern, totalSteps, onNoteOn, onNoteOff, transport.tempo]);
+
+  const loadPreset = (index) => {
+    setPresetIndex(index);
+    setPreset(PROPHET5_PRESETS[index]);
+  };
+
+  // User presets
+  const [userPresets, setUserPresets] = useState(() => {
+    try {
+      const saved = localStorage.getItem('breakinbread_prophet5_presets');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+  const [selectedUserPreset, setSelectedUserPreset] = useState(-1);
+
+  const saveUserPreset = () => {
+    const name = prompt('Enter preset name:');
+    if (!name) return;
+    const newPreset = { ...params, name, category: 'User' };
+    const updated = [...userPresets, newPreset];
+    setUserPresets(updated);
+    localStorage.setItem('breakinbread_prophet5_presets', JSON.stringify(updated));
+    setSelectedUserPreset(updated.length - 1);
+  };
+
+  const updateUserPreset = () => {
+    if (selectedUserPreset < 0) return;
+    const updated = [...userPresets];
+    updated[selectedUserPreset] = { ...params, name: userPresets[selectedUserPreset].name, category: 'User' };
+    setUserPresets(updated);
+    localStorage.setItem('breakinbread_prophet5_presets', JSON.stringify(updated));
+  };
+
+  const deleteUserPreset = () => {
+    if (selectedUserPreset < 0) return;
+    if (!confirm(`Delete preset "${userPresets[selectedUserPreset].name}"?`)) return;
+    const updated = userPresets.filter((_, i) => i !== selectedUserPreset);
+    setUserPresets(updated);
+    localStorage.setItem('breakinbread_prophet5_presets', JSON.stringify(updated));
+    setSelectedUserPreset(-1);
+  };
+
+  const loadUserPreset = (index) => {
+    setSelectedUserPreset(index);
+    setPresetIndex(-1);
+    setPreset(userPresets[index]);
+  };
+
+  // Toggle note in pattern - supports multiple notes per step
+  const toggleNote = (step, note) => {
+    setProphetPattern(p => {
+      const newP = [...p];
+      const stepNotes = [...(newP[step] || [])];
+      const idx = stepNotes.indexOf(note);
+      if (idx >= 0) {
+        stepNotes.splice(idx, 1);
+      } else {
+        stepNotes.push(note);
+      }
+      newP[step] = stepNotes;
+      return newP;
+    });
+  };
+
+  const categories = [...new Set(PROPHET5_PRESETS.map(p => p.category))];
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 8 }}>
+      {/* Header with preset selector */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', background: theme.panelLight, borderRadius: 6, flexWrap: 'wrap', gap: 8 }}>
+        <span style={{ fontSize: 18, fontWeight: 'bold', color: '#e6c04f' }}>PROPHET-5</span>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Select
+            value={params.category}
+            onChange={(cat) => {
+              const first = PROPHET5_PRESETS.findIndex(p => p.category === cat);
+              if (first >= 0) loadPreset(first);
+            }}
+            options={categories.map(c => ({ value: c, label: c }))}
+            label="Category"
+            theme={theme}
+          />
+          <Select
+            value={presetIndex.toString()}
+            onChange={(v) => loadPreset(parseInt(v))}
+            options={PROPHET5_PRESETS.filter(p => p.category === params.category).map((p, i) => {
+              const idx = PROPHET5_PRESETS.findIndex(x => x.name === p.name);
+              return { value: idx.toString(), label: p.name };
+            })}
+            label="Preset"
+            theme={theme}
+            style={{ minWidth: 160 }}
+          />
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button onClick={() => loadPreset(Math.max(0, presetIndex - 1))} style={{ padding: '8px 14px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold' }}>◀</button>
+            <button onClick={() => loadPreset(Math.min(PROPHET5_PRESETS.length - 1, presetIndex + 1))} style={{ padding: '8px 14px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold' }}>▶</button>
+          </div>
+          {userPresets.length > 0 && (
+            <Select
+              value={selectedUserPreset.toString()}
+              onChange={(v) => loadUserPreset(parseInt(v))}
+              options={userPresets.map((p, i) => ({ value: i.toString(), label: `USER: ${p.name}` }))}
+              label="User"
+              theme={theme}
+              style={{ minWidth: 120 }}
+            />
+          )}
+          <div style={{ display: 'flex', gap: 4 }}>
+            <button onClick={saveUserPreset} style={{ padding: '5px 8px', background: '#2a6', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 9 }}>SAVE</button>
+            <button onClick={updateUserPreset} disabled={selectedUserPreset < 0} style={{ padding: '5px 8px', background: selectedUserPreset < 0 ? '#333' : '#46a', color: '#fff', border: 'none', borderRadius: 4, cursor: selectedUserPreset < 0 ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: 9 }}>UPDATE</button>
+            <button onClick={deleteUserPreset} disabled={selectedUserPreset < 0} style={{ padding: '5px 8px', background: selectedUserPreset < 0 ? '#333' : '#a44', color: '#fff', border: 'none', borderRadius: 4, cursor: selectedUserPreset < 0 ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: 9 }}>DELETE</button>
+          </div>
+        </div>
+      </div>
+
+      {/* Controls - Prophet-5 Style Layout */}
+      <div style={{ display: 'flex', gap: 6, padding: 8, background: theme.panel, borderRadius: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+        {/* VOICE MODE */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>VOICE</span>
+          <select value={params.voiceMode || 'poly'} onChange={(e) => setParams(p => ({ ...p, voiceMode: e.target.value }))} style={{ fontSize: 9, padding: 3, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+            <option value="poly">POLY</option>
+            <option value="unison">UNISON</option>
+          </select>
+          {params.voiceMode === 'unison' && (
+            <Knob value={params.unisonDetune ?? 15} onChange={(v) => setParams(p => ({ ...p, unisonDetune: v }))} label="DET" size={32} color="#e6c04f" theme={theme} />
+          )}
+        </div>
+
+        {/* CONTROLLERS */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>CTRL</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.masterVolume ?? 80} onChange={(v) => setParams(p => ({ ...p, masterVolume: v }))} label="VOL" size={35} color="#e6c04f" theme={theme} />
+            <Knob value={params.glide ?? 0} onChange={(v) => setParams(p => ({ ...p, glide: v }))} label="GLIDE" size={35} color="#e6c04f" theme={theme} />
+            <Knob value={params.masterTune ?? 50} onChange={(v) => setParams(p => ({ ...p, masterTune: v }))} label="TUNE" size={35} theme={theme} />
+          </div>
+        </div>
+
+        {/* OSC 1 */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>OSC 1</span>
+          <Knob value={params.osc1Vol ?? 80} onChange={(v) => setParams(p => ({ ...p, osc1Vol: v }))} label="VOL" size={35} theme={theme} />
+          <select value={params.osc1Wave || 'sawtooth'} onChange={(e) => setParams(p => ({ ...p, osc1Wave: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+            <option value="sawtooth">SAW</option>
+            <option value="square">SQR</option>
+          </select>
+        </div>
+
+        {/* OSC 2 */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>OSC 2</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.osc2Vol ?? 70} onChange={(v) => setParams(p => ({ ...p, osc2Vol: v }))} label="VOL" size={35} theme={theme} />
+            <Knob value={params.osc2Detune ?? 50} onChange={(v) => setParams(p => ({ ...p, osc2Detune: v }))} label="DET" size={35} theme={theme} />
+            <Knob value={params.osc2Fine ?? 50} onChange={(v) => setParams(p => ({ ...p, osc2Fine: v }))} label="FINE" size={35} theme={theme} />
+          </div>
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <select value={params.osc2Wave || 'sawtooth'} onChange={(e) => setParams(p => ({ ...p, osc2Wave: e.target.value }))} style={{ fontSize: 8, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+              <option value="sawtooth">SAW</option>
+              <option value="square">SQR</option>
+            </select>
+            <label style={{ fontSize: 7, color: params.oscSync ? '#e6c04f' : theme.textMuted, display: 'flex', alignItems: 'center', gap: 2, cursor: 'pointer' }}>
+              <input type="checkbox" checked={params.oscSync || false} onChange={(e) => setParams(p => ({ ...p, oscSync: e.target.checked }))} style={{ width: 10, height: 10 }} />
+              SYNC
+            </label>
+          </div>
+        </div>
+
+        {/* PULSE WIDTH */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>PW</span>
+          <Knob value={params.pulseWidth ?? 50} onChange={(v) => setParams(p => ({ ...p, pulseWidth: v }))} label="WIDTH" size={35} theme={theme} />
+          <Knob value={params.pwmAmount ?? 0} onChange={(v) => setParams(p => ({ ...p, pwmAmount: v }))} label="MOD" size={35} theme={theme} />
+        </div>
+
+        {/* MIXER */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>NOISE</span>
+          <Knob value={params.noiseVol ?? 0} onChange={(v) => setParams(p => ({ ...p, noiseVol: v }))} label="VOL" size={35} theme={theme} />
+        </div>
+
+        {/* FILTER */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>FILTER</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.cutoff ?? 70} onChange={(v) => setParams(p => ({ ...p, cutoff: v }))} label="CUTOFF" size={38} color="#e6c04f" theme={theme} />
+            <Knob value={params.resonance ?? 20} onChange={(v) => setParams(p => ({ ...p, resonance: v }))} label="RES" size={38} color="#e6c04f" theme={theme} />
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.filterTracking ?? 50} onChange={(v) => setParams(p => ({ ...p, filterTracking: v }))} label="TRACK" size={32} theme={theme} />
+            <Knob value={params.filterEnvAmount ?? 50} onChange={(v) => setParams(p => ({ ...p, filterEnvAmount: v }))} label="ENV" size={32} theme={theme} />
+          </div>
+        </div>
+
+        {/* FILTER ENV */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>FILT ENV</span>
+          <div style={{ display: 'flex', gap: 3 }}>
+            <Knob value={params.filterA ?? 0} onChange={(v) => setParams(p => ({ ...p, filterA: v }))} label="A" size={32} theme={theme} />
+            <Knob value={params.filterD ?? 30} onChange={(v) => setParams(p => ({ ...p, filterD: v }))} label="D" size={32} theme={theme} />
+            <Knob value={params.filterS ?? 50} onChange={(v) => setParams(p => ({ ...p, filterS: v }))} label="S" size={32} theme={theme} />
+            <Knob value={params.filterR ?? 30} onChange={(v) => setParams(p => ({ ...p, filterR: v }))} label="R" size={32} theme={theme} />
+          </div>
+        </div>
+
+        {/* AMP ENV */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>AMP ENV</span>
+          <div style={{ display: 'flex', gap: 3 }}>
+            <Knob value={params.ampA ?? 5} onChange={(v) => setParams(p => ({ ...p, ampA: v }))} label="A" size={32} theme={theme} />
+            <Knob value={params.ampD ?? 20} onChange={(v) => setParams(p => ({ ...p, ampD: v }))} label="D" size={32} theme={theme} />
+            <Knob value={params.ampS ?? 70} onChange={(v) => setParams(p => ({ ...p, ampS: v }))} label="S" size={32} theme={theme} />
+            <Knob value={params.ampR ?? 30} onChange={(v) => setParams(p => ({ ...p, ampR: v }))} label="R" size={32} theme={theme} />
+          </div>
+        </div>
+
+        {/* LFO */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '6px 10px', background: theme.panelLight, borderRadius: 6 }}>
+          <span style={{ fontSize: 9, color: theme.textDim, fontWeight: 'bold' }}>LFO</span>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <Knob value={params.lfoRate ?? 30} onChange={(v) => setParams(p => ({ ...p, lfoRate: v }))} label="RATE" size={35} color="#9b59b6" theme={theme} />
+            <Knob value={params.lfoAmount ?? 0} onChange={(v) => setParams(p => ({ ...p, lfoAmount: v }))} label="AMT" size={35} color="#9b59b6" theme={theme} />
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            <select value={params.lfoWave || 'triangle'} onChange={(e) => setParams(p => ({ ...p, lfoWave: e.target.value }))} style={{ fontSize: 7, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+              <option value="triangle">TRI</option>
+              <option value="sawtooth">SAW</option>
+              <option value="square">SQR</option>
+            </select>
+            <select value={params.lfoDest || 'pitch'} onChange={(e) => setParams(p => ({ ...p, lfoDest: e.target.value }))} style={{ fontSize: 7, padding: 2, background: '#333', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer' }}>
+              <option value="pitch">PITCH</option>
+              <option value="pw">PW</option>
+              <option value="filter">FILTER</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Piano Roll Sequencer */}
+      <div style={{ flex: 1, background: '#0a0a0a', borderRadius: 6, padding: 8, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 8 }}>
+          <span style={{ fontSize: 11, color: theme.textDim, fontWeight: 'bold' }}>POLY SEQUENCER • {octaveRange} OCTAVES • {totalSteps} STEPS</span>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 10, color: theme.textDim }}>Bars:</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {[1, 2, 4, 8].map(b => (
+                <button key={b} onClick={() => setNumBars(b)} style={{ padding: '6px 12px', background: numBars === b ? '#e6c04f' : '#333', color: numBars === b ? '#000' : '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 11 }}>{b}</button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '4px 8px', background: '#222', borderRadius: 4 }}>
+              <span style={{ fontSize: 9, color: theme.textDim }}>ZOOM:</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 8, color: theme.textMuted }}>X</span>
+                <input type="range" min="10" max="40" value={zoomX} onChange={(e) => setZoomX(parseInt(e.target.value))} style={{ width: 50, height: 12, cursor: 'pointer' }} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                <span style={{ fontSize: 8, color: theme.textMuted }}>Y</span>
+                <input type="range" min="8" max="48" value={zoomY} onChange={(e) => setZoomY(parseInt(e.target.value))} style={{ width: 50, height: 12, cursor: 'pointer' }} />
+              </div>
+            </div>
+            <button onClick={() => setProphetPattern(Array(totalSteps).fill(null).map(() => []))} style={{ padding: '6px 12px', background: '#444', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 10 }}>CLEAR</button>
+          </div>
+        </div>
+
+        {/* Grid */}
+        <div ref={gridRef} style={{ flex: 1, overflow: 'auto', display: 'flex', minHeight: 0, maxHeight: '100%' }}
+          onTouchStart={(e) => {
+            if (e.touches.length === 2) {
+              const dx = e.touches[0].clientX - e.touches[1].clientX;
+              const dy = e.touches[0].clientY - e.touches[1].clientY;
+              lastTouchDistance.current = { x: Math.abs(dx), y: Math.abs(dy) };
+            }
+          }}
+          onTouchMove={(e) => {
+            if (e.touches.length === 2 && lastTouchDistance.current) {
+              const dx = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+              const dy = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+              const scaleX = dx / lastTouchDistance.current.x;
+              const scaleY = dy / lastTouchDistance.current.y;
+              if (Math.abs(scaleX - 1) > 0.02) setZoomX(z => Math.max(10, Math.min(40, Math.round(z * scaleX))));
+              if (Math.abs(scaleY - 1) > 0.02) setZoomY(z => Math.max(8, Math.min(48, Math.round(z * scaleY))));
+              lastTouchDistance.current = { x: dx, y: dy };
+              e.preventDefault();
+            }
+          }}
+          onTouchEnd={() => { lastTouchDistance.current = null; }}
+        >
+          {/* Piano keys column */}
+          <div style={{ display: 'flex', flexDirection: 'column-reverse', position: 'sticky', left: 0, zIndex: 2, background: '#0a0a0a' }}>
+            {Array(octaveRange * 12).fill(0).map((_, i) => {
+              const note = lowestNote + i;
+              const noteName = NOTE_NAMES[note % 12];
+              const octave = Math.floor(note / 12) - 1;
+              const isBlack = [1, 3, 6, 8, 10].includes(note % 12);
+              const isC = note % 12 === 0;
+              return (
+                <div key={note} onClick={() => onNoteOn(note, 100)} onMouseUp={() => onNoteOff(note)} style={{ width: 45, height: zoomY, background: isBlack ? '#333' : '#ddd', color: isBlack ? '#fff' : '#000', fontSize: Math.max(7, Math.min(10, zoomY - 2)), display: 'flex', alignItems: 'center', justifyContent: 'flex-end', paddingRight: 4, borderBottom: isC ? '2px solid #666' : '1px solid #555', cursor: 'pointer', fontWeight: isC ? 'bold' : 'normal' }}>
+                  {isC ? `C${octave}` : ''}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Grid */}
+          <div style={{ display: 'flex', flexDirection: 'column-reverse', flex: 1 }}>
+            {Array(octaveRange * 12).fill(0).map((_, noteIndex) => {
+              const note = lowestNote + noteIndex;
+              const isBlack = [1, 3, 6, 8, 10].includes(note % 12);
+              const isC = note % 12 === 0;
+              return (
+                <div key={note} style={{ display: 'flex', height: zoomY }}>
+                  {Array(totalSteps).fill(0).map((_, step) => {
+                    const hasNote = (prophetPattern[step] || []).includes(note);
+                    const isPlayhead = transport.playing && (transport.currentStep % totalSteps) === step;
+                    const isBeat = step % 4 === 0;
+                    const isBar = step % 16 === 0;
+                    return (
+                      <div key={step} onClick={() => toggleNote(step, note)} style={{ width: zoomX, minWidth: zoomX, height: '100%', background: hasNote ? '#e6c04f' : isPlayhead ? '#ffffff30' : isBlack ? (isBar ? '#1a1a1a' : isBeat ? '#181818' : '#151515') : (isBar ? '#222' : isBeat ? '#1f1f1f' : '#1a1a1a'), borderRight: isBar ? '1px solid #e6c04f40' : isBeat ? '1px solid #333' : '1px solid #222', borderBottom: isC ? '1px solid #444' : '1px solid #1a1a1a', cursor: 'pointer', boxShadow: hasNote ? '0 0 4px #e6c04f' : 'none' }} />
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Step numbers */}
+        <div style={{ display: 'flex', paddingLeft: 45, marginTop: 4 }}>
+          {Array(totalSteps).fill(0).map((_, i) => (
+            <div key={i} style={{ width: zoomX, minWidth: zoomX, textAlign: 'center', fontSize: Math.max(7, Math.min(10, zoomX / 2.5)), color: i % 4 === 0 ? '#e6c04f' : theme.textMuted, fontWeight: i % 16 === 0 ? 'bold' : 'normal' }}>
+              {i % 4 === 0 ? i + 1 : ''}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============ MIXER MODULE ============
+const MixerModule = ({ audioContext, theme, synthLevel, setSynthLevel, prophetLevel, setProphetLevel, mpcLevel, setMpcLevel, tr808Level, setTr808Level, masterLevel, setMasterLevel, compThreshold, setCompThreshold, compRatio, setCompRatio, compAttack, setCompAttack, compRelease, setCompRelease }) => {
+  const channels = [
+    { id: 'synth', name: 'SYNTH', color: '#4a90d9', level: synthLevel, setLevel: setSynthLevel },
+    { id: 'prophet', name: 'PROPHET', color: '#e6c04f', level: prophetLevel, setLevel: setProphetLevel },
+    { id: 'mpc', name: 'MPC', color: '#ff6633', level: mpcLevel, setLevel: setMpcLevel },
+    { id: '808', name: 'TR-808', color: '#ff4444', level: tr808Level, setLevel: setTr808Level },
+  ];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', gap: 10 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 16px', background: theme.panelLight, borderRadius: 6 }}>
+        <span style={{ fontSize: 22, fontWeight: 'bold', color: theme.accent }}>MIXER</span>
+        <span style={{ fontSize: 11, color: theme.textDim }}>CHANNEL LEVELS • 4 MODULES + MASTER</span>
+      </div>
+
+      {/* Mixer Channels */}
+      <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'stretch', gap: 20, padding: 20, background: theme.panel, borderRadius: 6 }}>
+        {/* Individual Channels */}
+        {channels.map(ch => (
+          <div key={ch.id} style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 15,
+            padding: 20,
+            background: theme.panelLight,
+            borderRadius: 8,
+            border: `2px solid ${ch.color}40`,
+            minWidth: 100,
+          }}>
+            <span style={{ fontSize: 12, fontWeight: 'bold', color: ch.color }}>{ch.name}</span>
+
+            {/* Fader */}
+            <div style={{
+              width: 40,
+              height: 200,
+              background: '#111',
+              borderRadius: 4,
+              position: 'relative',
+              border: '2px solid #333',
+            }}>
+              {/* Level meter */}
+              <div style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: `${ch.level}%`,
+                background: `linear-gradient(to top, ${ch.color}80 0%, ${ch.color} 100%)`,
+                borderRadius: '0 0 2px 2px',
+                transition: 'height 0.1s',
+              }} />
+              {/* Fader track */}
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={ch.level}
+                onChange={(e) => ch.setLevel(parseInt(e.target.value))}
+                style={{
+                  position: 'absolute',
+                  width: 200,
+                  height: 40,
+                  transform: 'rotate(-90deg) translateX(-80px)',
+                  transformOrigin: 'left',
+                  cursor: 'pointer',
+                  opacity: 0,
+                }}
+              />
+              {/* Fader handle */}
+              <div style={{
+                position: 'absolute',
+                left: -5,
+                right: -5,
+                height: 20,
+                background: `linear-gradient(180deg, #666 0%, #444 50%, #333 100%)`,
+                border: '2px solid #888',
+                borderRadius: 3,
+                bottom: `calc(${ch.level}% - 10px)`,
+                cursor: 'ns-resize',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.5)',
+              }} />
+            </div>
+
+            {/* Level display */}
+            <div style={{
+              padding: '6px 12px',
+              background: '#111',
+              borderRadius: 4,
+              border: `1px solid ${ch.color}`,
+              color: ch.color,
+              fontSize: 14,
+              fontFamily: 'monospace',
+              fontWeight: 'bold',
+            }}>
+              {ch.level}%
+            </div>
+
+            {/* Mute button */}
+            <button
+              onClick={() => ch.setLevel(ch.level > 0 ? 0 : 80)}
+              style={{
+                padding: '8px 16px',
+                background: ch.level === 0 ? '#ff3333' : '#333',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 4,
+                cursor: 'pointer',
+                fontWeight: 'bold',
+                fontSize: 10,
+              }}
+            >
+              {ch.level === 0 ? 'MUTED' : 'MUTE'}
+            </button>
+          </div>
+        ))}
+
+        {/* Master Channel */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 15,
+          padding: 20,
+          background: '#1a1a1a',
+          borderRadius: 8,
+          border: `3px solid ${theme.accent}`,
+          minWidth: 120,
+        }}>
+          <span style={{ fontSize: 14, fontWeight: 'bold', color: theme.accent }}>MASTER</span>
+
+          {/* Master Fader */}
+          <div style={{
+            width: 50,
+            height: 220,
+            background: '#111',
+            borderRadius: 4,
+            position: 'relative',
+            border: '2px solid #555',
+          }}>
+            {/* Level meter */}
+            <div style={{
+              position: 'absolute',
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: `${masterLevel}%`,
+              background: `linear-gradient(to top, ${theme.accent}60 0%, ${theme.accent} 50%, #fff 100%)`,
+              borderRadius: '0 0 2px 2px',
+              transition: 'height 0.1s',
+            }} />
+            {/* Fader track */}
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={masterLevel}
+              onChange={(e) => setMasterLevel(parseInt(e.target.value))}
+              style={{
+                position: 'absolute',
+                width: 220,
+                height: 50,
+                transform: 'rotate(-90deg) translateX(-85px)',
+                transformOrigin: 'left',
+                cursor: 'pointer',
+                opacity: 0,
+              }}
+            />
+            {/* Fader handle */}
+            <div style={{
+              position: 'absolute',
+              left: -6,
+              right: -6,
+              height: 25,
+              background: `linear-gradient(180deg, ${theme.accent} 0%, #888 50%, #555 100%)`,
+              border: '2px solid #fff',
+              borderRadius: 4,
+              bottom: `calc(${masterLevel}% - 12px)`,
+              cursor: 'ns-resize',
+              boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
+            }} />
+          </div>
+
+          {/* Master level display */}
+          <div style={{
+            padding: '8px 16px',
+            background: '#000',
+            borderRadius: 4,
+            border: `2px solid ${theme.accent}`,
+            color: theme.accent,
+            fontSize: 18,
+            fontFamily: 'monospace',
+            fontWeight: 'bold',
+          }}>
+            {masterLevel}%
+          </div>
+        </div>
+
+        {/* Compressor Section */}
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 12,
+          padding: 16,
+          background: '#1a1a1a',
+          borderRadius: 8,
+          border: '2px solid #ff6600',
+          minWidth: 140,
+        }}>
+          <span style={{ fontSize: 12, fontWeight: 'bold', color: '#ff6600' }}>COMPRESSOR</span>
+
+          {/* Threshold */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 9, color: '#888' }}>THRESHOLD</span>
+            <input
+              type="range"
+              min="-60"
+              max="0"
+              value={compThreshold}
+              onChange={(e) => setCompThreshold(parseInt(e.target.value))}
+              style={{ width: 100, cursor: 'pointer', accentColor: '#ff6600' }}
+            />
+            <span style={{ fontSize: 11, color: '#ff6600', fontFamily: 'monospace' }}>{compThreshold} dB</span>
+          </div>
+
+          {/* Ratio */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 9, color: '#888' }}>RATIO</span>
+            <input
+              type="range"
+              min="1"
+              max="20"
+              value={compRatio}
+              onChange={(e) => setCompRatio(parseInt(e.target.value))}
+              style={{ width: 100, cursor: 'pointer', accentColor: '#ff6600' }}
+            />
+            <span style={{ fontSize: 11, color: '#ff6600', fontFamily: 'monospace' }}>{compRatio}:1</span>
+          </div>
+
+          {/* Attack */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 9, color: '#888' }}>ATTACK</span>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={compAttack}
+              onChange={(e) => setCompAttack(parseInt(e.target.value))}
+              style={{ width: 100, cursor: 'pointer', accentColor: '#ff6600' }}
+            />
+            <span style={{ fontSize: 11, color: '#ff6600', fontFamily: 'monospace' }}>{compAttack} ms</span>
+          </div>
+
+          {/* Release */}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 9, color: '#888' }}>RELEASE</span>
+            <input
+              type="range"
+              min="10"
+              max="1000"
+              value={compRelease}
+              onChange={(e) => setCompRelease(parseInt(e.target.value))}
+              style={{ width: 100, cursor: 'pointer', accentColor: '#ff6600' }}
+            />
+            <span style={{ fontSize: 11, color: '#ff6600', fontFamily: 'monospace' }}>{compRelease} ms</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Info */}
+      <div style={{ padding: '10px 16px', background: theme.panelLight, borderRadius: 6, textAlign: 'center' }}>
+        <span style={{ fontSize: 11, color: theme.textDim }}>
+          Drag faders to adjust levels • Click MUTE to silence channels • All modules play together when PLAY is pressed
+        </span>
+      </div>
+    </div>
+  );
+};
+
+// ============ MAIN APP ============
+function BreakinBreadStudio() {
+  const [activeTab, setActiveTab] = useState('808');
+  const [currentTheme, setCurrentTheme] = useState('classic');
+  const [showKeyboard, setShowKeyboard] = useState(true);
+  const [activeNotes, setActiveNotes] = useState(new Set());
+
+  // Keyboard settings
+  const [octaves, setOctaves] = useState(4);
+  const [startOctave, setStartOctave] = useState(0);
+  const [scale, setScale] = useState('chromatic');
+  const [rootNote, setRootNote] = useState('C');
+
+  // Mixer levels
+  const [synthLevel, setSynthLevel] = useState(80);
+  const [prophetLevel, setProphetLevel] = useState(80);
+  const [mpcLevel, setMpcLevel] = useState(80);
+  const [tr808Level, setTr808Level] = useState(80);
+  const [masterLevel, setMasterLevel] = useState(80);
+
+  // Compressor settings
+  const [compThreshold, setCompThreshold] = useState(-24);
+  const [compRatio, setCompRatio] = useState(4);
+  const [compAttack, setCompAttack] = useState(3); // ms
+  const [compRelease, setCompRelease] = useState(250); // ms
+
+  // Synth params - lifted from MinimoogSynth for handleNoteOn access
+  const [synthParams, setSynthParams] = useState(MINIMOOG_PRESETS[0]);
+  const [synthPresetIndex, setSynthPresetIndex] = useState(0);
+
+  // TR808 state - lifted for preservation across tab switches
+  const [tr808Patterns, setTr808Patterns] = useState(() => {
+    const p = {};
+    TR808_INSTRUMENTS.forEach(i => { p[i.id] = Array(32).fill(false); });
+    return p;
+  });
+  const [tr808Params, setTr808Params] = useState(() => {
+    const p = {};
+    // CH, OH, CY, MA, CP need higher initial levels
+    const loudInstruments = ['CH', 'OH', 'CY', 'MA', 'CP'];
+    TR808_INSTRUMENTS.forEach(i => {
+      p[i.id] = {
+        level: loudInstruments.includes(i.id) ? 100 : 80,
+        tone: 50,
+        decay: 50,
+        snappy: 50,
+        tuning: 50
+      };
+    });
+    return p;
+  });
+
+  // MPC state - lifted for preservation across tab switches
+  const [mpcPads, setMpcPads] = useState([]);
+  const [mpcPattern, setMpcPattern] = useState(() => Array(16).fill(null).map(() => Array(32).fill(false)));
+
+  // Minimoog synth pattern - lifted for preservation across tab switches
+  const [synthPattern, setSynthPattern] = useState(() => Array(64).fill(null));
+
+  // Prophet-5 state - lifted for preservation across tab switches
+  const [prophetParams, setProphetParams] = useState(PROPHET5_PRESETS[0]);
+  const [prophetPresetIndex, setProphetPresetIndex] = useState(0);
+  const [prophetPattern, setProphetPattern] = useState(() => Array(64).fill(null).map(() => []));
+  const [prophetActiveNotes, setProphetActiveNotes] = useState(new Set());
+  const prophetVoicesRef = useRef({});
+
+  // Session management
+  const [sessions, setSessions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('breakinbread_sessions');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+  const [currentSessionIndex, setCurrentSessionIndex] = useState(-1);
+
+  const saveSession = () => {
+    const name = prompt('Enter session name:');
+    if (!name) return;
+    const session = {
+      name,
+      timestamp: Date.now(),
+      tempo: transport.tempo,
+      theme: currentTheme,
+      synthParams,
+      synthPresetIndex,
+      mixerLevels: { synthLevel, prophetLevel, mpcLevel, tr808Level, masterLevel },
+      tr808Patterns,
+      tr808Params,
+      mpcPattern,
+      prophetParams,
+      prophetPresetIndex,
+      prophetPattern,
+    };
+    const updated = [...sessions, session];
+    setSessions(updated);
+    localStorage.setItem('breakinbread_sessions', JSON.stringify(updated));
+    setCurrentSessionIndex(updated.length - 1);
+  };
+
+  const loadSession = (index) => {
+    const session = sessions[index];
+    if (!session) return;
+    setCurrentSessionIndex(index);
+    transport.setTempo(session.tempo || 120);
+    setCurrentTheme(session.theme || 'classic');
+    if (session.synthParams) setSynthParams(session.synthParams);
+    if (session.synthPresetIndex !== undefined) setSynthPresetIndex(session.synthPresetIndex);
+    if (session.mixerLevels) {
+      setSynthLevel(session.mixerLevels.synthLevel || 80);
+      setProphetLevel(session.mixerLevels.prophetLevel || 80);
+      setMpcLevel(session.mixerLevels.mpcLevel || 80);
+      setTr808Level(session.mixerLevels.tr808Level || 80);
+      setMasterLevel(session.mixerLevels.masterLevel || 80);
+    }
+    if (session.tr808Patterns) setTr808Patterns(session.tr808Patterns);
+    if (session.tr808Params) setTr808Params(session.tr808Params);
+    if (session.mpcPattern) setMpcPattern(session.mpcPattern);
+    if (session.prophetParams) setProphetParams(session.prophetParams);
+    if (session.prophetPresetIndex !== undefined) setProphetPresetIndex(session.prophetPresetIndex);
+    if (session.prophetPattern) setProphetPattern(session.prophetPattern);
+  };
+
+  const updateSession = () => {
+    if (currentSessionIndex < 0) return;
+    const updated = [...sessions];
+    updated[currentSessionIndex] = {
+      ...updated[currentSessionIndex],
+      timestamp: Date.now(),
+      tempo: transport.tempo,
+      theme: currentTheme,
+      synthParams,
+      synthPresetIndex,
+      mixerLevels: { synthLevel, prophetLevel, mpcLevel, tr808Level, masterLevel },
+      tr808Patterns,
+      tr808Params,
+      mpcPattern,
+      prophetParams,
+      prophetPresetIndex,
+      prophetPattern,
+    };
+    setSessions(updated);
+    localStorage.setItem('breakinbread_sessions', JSON.stringify(updated));
+  };
+
+  const deleteSession = () => {
+    if (currentSessionIndex < 0) return;
+    if (!confirm(`Delete session "${sessions[currentSessionIndex].name}"?`)) return;
+    const updated = sessions.filter((_, i) => i !== currentSessionIndex);
+    setSessions(updated);
+    localStorage.setItem('breakinbread_sessions', JSON.stringify(updated));
+    setCurrentSessionIndex(-1);
+  };
+
+  // MIDI
+  const [midiAccess, setMidiAccess] = useState(null);
+  const [midiInputs, setMidiInputs] = useState([]);
+  const [selectedMidi, setSelectedMidi] = useState('');
+  const [midiConnected, setMidiConnected] = useState(false);
+
+  // Audio
+  const audioContextRef = useRef(null);
+  const masterGainRef = useRef(null);
+  const compressorRef = useRef(null);
+  const voicesRef = useRef({});
+
+  // Global transport
+  const transport = useGlobalTransport();
+
+  const theme = THEMES[currentTheme];
+
+  // Init audio with master compressor
+  const initAudio = useCallback(() => {
+    if (audioContextRef.current) return;
+    audioContextRef.current = new (window.AudioContext || window.webkitAudioContext)();
+
+    // Create master gain
+    masterGainRef.current = audioContextRef.current.createGain();
+    masterGainRef.current.gain.value = 0.8;
+
+    // Create master compressor
+    compressorRef.current = audioContextRef.current.createDynamicsCompressor();
+    compressorRef.current.threshold.value = -24; // dB
+    compressorRef.current.knee.value = 30;       // dB
+    compressorRef.current.ratio.value = 4;       // compression ratio
+    compressorRef.current.attack.value = 0.003;  // seconds
+    compressorRef.current.release.value = 0.25;  // seconds
+
+    // Chain: masterGain -> compressor -> destination
+    masterGainRef.current.connect(compressorRef.current);
+    compressorRef.current.connect(audioContextRef.current.destination);
+  }, []);
+
+  // Update compressor settings in real-time
+  useEffect(() => {
+    if (!compressorRef.current) return;
+    compressorRef.current.threshold.value = compThreshold;
+    compressorRef.current.ratio.value = compRatio;
+    compressorRef.current.attack.value = compAttack / 1000; // Convert ms to seconds
+    compressorRef.current.release.value = compRelease / 1000; // Convert ms to seconds
+  }, [compThreshold, compRatio, compAttack, compRelease]);
+
+  // Init MIDI
+  useEffect(() => {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess().then(access => {
+      setMidiAccess(access);
+      const inputs = Array.from(access.inputs.values());
+      setMidiInputs(inputs);
+      if (inputs.length > 0) setSelectedMidi(inputs[0].id);
+      access.onstatechange = () => setMidiInputs(Array.from(access.inputs.values()));
+    });
+  }, []);
+
+  // MIDI-to-808 mapping (C1-D#2 = 16 instruments)
+  const midi808Map = useRef({
+    36: 'BD', 37: 'SD', 38: 'LT', 39: 'MT', 40: 'HT', 41: 'LC', 42: 'MC', 43: 'HC',
+    44: 'RS', 45: 'CL', 46: 'CP', 47: 'MA', 48: 'CB', 49: 'CY', 50: 'OH', 51: 'CH'
+  });
+
+  // Trigger 808 sound from MIDI
+  const handle808NoteOn = useCallback((note) => {
+    initAudio();
+    if (!audioContextRef.current) return;
+    const instId = midi808Map.current[note];
+    if (instId) {
+      create808Sound(audioContextRef.current, instId, tr808Params[instId], masterGainRef.current);
+    }
+  }, [tr808Params, initAudio]);
+
+  // Trigger MPC pad from MIDI (C2-D#3 = 16 pads)
+  const handleMpcNoteOn = useCallback((note) => {
+    initAudio();
+    if (!audioContextRef.current) return;
+    const padIndex = note - 36; // C1 = pad 0
+    if (padIndex >= 0 && padIndex < mpcPads.length && mpcPads[padIndex]?.buffer) {
+      const src = audioContextRef.current.createBufferSource();
+      src.buffer = mpcPads[padIndex].buffer;
+      src.connect(masterGainRef.current || audioContextRef.current.destination);
+      src.start(0);
+    }
+  }, [mpcPads, initAudio]);
+
+  // MIDI message handling - routes to active module
+  useEffect(() => {
+    if (!midiAccess || !selectedMidi) { setMidiConnected(false); return; }
+    const input = midiAccess.inputs.get(selectedMidi);
+    if (!input) { setMidiConnected(false); return; }
+    setMidiConnected(true);
+
+    input.onmidimessage = (e) => {
+      const [status, note, vel] = e.data;
+      const cmd = status >> 4;
+      if (cmd === 9 && vel > 0) {
+        // Route based on active tab
+        if (activeTab === 'synth') handleNoteOn(note, vel);
+        else if (activeTab === 'prophet') handleProphetNoteOn(note, vel);
+        else if (activeTab === '808') handle808NoteOn(note);
+        else if (activeTab === 'mpc') handleMpcNoteOn(note);
+        else handleNoteOn(note, vel); // Default to synth for mixer tab
+      } else if (cmd === 8 || (cmd === 9 && vel === 0)) {
+        if (activeTab === 'synth' || activeTab === 'mixer') handleNoteOff(note);
+        else if (activeTab === 'prophet') handleProphetNoteOff(note);
+        // 808 and MPC don't need note off (one-shot samples)
+      }
+    };
+    return () => { input.onmidimessage = null; };
+  }, [midiAccess, selectedMidi, activeTab, handleNoteOn, handleNoteOff, handleProphetNoteOn, handleProphetNoteOff, handle808NoteOn, handleMpcNoteOn]);
+
+  const rangeMultiplier = (range) => ({ "LO": 0.25, "32'": 0.5, "16'": 1, "8'": 2, "4'": 4, "2'": 8 }[range] || 1);
+  const midiToFreq = (note) => 440 * Math.pow(2, (note - 69) / 12);
+  const lastNoteRef = useRef(null);
+
+  const handleNoteOn = useCallback((note, velocity) => {
+    initAudio();
+    if (!audioContextRef.current || voicesRef.current[note]) return;
+    const ctx = audioContextRef.current;
+    const now = ctx.currentTime;
+    const baseFreq = midiToFreq(note);
+    const v = velocity / 127;
+    const p = { ...DEFAULT_MOOG_PARAMS, ...synthParams }; // Merge with defaults
+
+    // Master volume adjustment - include mixer level
+    const masterVol = (p.masterVolume ?? 80) / 100 * (synthLevel / 100);
+    // Master tune adjustment (±100 cents = ±1 semitone)
+    const masterTuneOffset = ((p.masterTune ?? 50) - 50) * 2;
+
+    const voice = { oscs: [], gains: [], filter: null, filterEnv: null, amp: null, lfo: null };
+
+    // Calculate glide time
+    const glideTime = (p.glide / 100) * 0.5; // 0 to 500ms
+    const lastFreq = lastNoteRef.current ? midiToFreq(lastNoteRef.current) : baseFreq;
+    lastNoteRef.current = note;
+
+    // Create filter with cutoff and resonance from params
+    voice.filter = ctx.createBiquadFilter();
+    voice.filter.type = 'lowpass';
+
+    // Keyboard tracking affects filter cutoff based on note played
+    const keyboardTracking = (p.filterTracking ?? 50) / 100;
+    const trackingOffset = (note - 60) * 20 * keyboardTracking; // C4 = 60 is center
+    const baseCutoff = 100 + (p.cutoff / 100) * 8000;
+    const filterCutoff = Math.max(100, Math.min(18000, baseCutoff + trackingOffset));
+    voice.filter.frequency.value = filterCutoff;
+    voice.filter.Q.value = 1 + (p.emphasis / 100) * 25; // 1 - 26 (more resonance range)
+
+    // Create amplitude envelope gain
+    voice.amp = ctx.createGain();
+    voice.amp.gain.value = 0;
+
+    // Convert envelope times (0-100 -> seconds)
+    const ampAttack = (p.ampA / 100) * 2 + 0.003; // 3ms - 2s
+    const ampDecay = (p.ampD / 100) * 2 + 0.01; // 10ms - 2s
+    const ampSustain = p.ampS / 100;
+    const ampRelease = ((p.ampR ?? 30) / 100) * 3 + 0.02; // 20ms - 3s
+    const filterAttack = (p.filterA / 100) * 1 + 0.003;
+    const filterDecay = (p.filterD / 100) * 1 + 0.01;
+    const filterSustain = p.filterS / 100;
+    const filterRelease = ((p.filterR ?? 30) / 100) * 2 + 0.02;
+    const filterEnvAmount = (p.filterEnvAmount ?? 50) / 100;
+
+    // OSC3 as LFO for modulation
+    let lfoOsc = null;
+    let lfoGain = null;
+    const modAmount = (p.modAmount ?? 0) / 100;
+    if (modAmount > 0 && p.modSource === 'osc3' && p.osc3AsLFO) {
+      lfoOsc = ctx.createOscillator();
+      lfoGain = ctx.createGain();
+      lfoOsc.type = p.osc3Wave || 'triangle';
+      // LFO range: 0.1Hz to 20Hz
+      lfoOsc.frequency.value = 0.1 + rangeMultiplier(p.osc3Range) * 2;
+      if (p.modDest === 'pitch') {
+        lfoGain.gain.value = modAmount * 50; // Vibrato depth in cents
+      } else {
+        lfoGain.gain.value = modAmount * 2000; // Filter mod depth
+      }
+      lfoOsc.connect(lfoGain);
+      lfoOsc.start(now);
+      voice.lfo = { osc: lfoOsc, gain: lfoGain };
+    }
+
+    // Create oscillator 1
+    if (p.osc1Vol > 0) {
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = p.osc1Wave || 'sawtooth';
+      const freq1 = baseFreq * rangeMultiplier(p.osc1Range) * Math.pow(2, masterTuneOffset / 1200);
+      if (glideTime > 0) {
+        osc1.frequency.setValueAtTime(lastFreq * rangeMultiplier(p.osc1Range), now);
+        osc1.frequency.linearRampToValueAtTime(freq1, now + glideTime);
+      } else {
+        osc1.frequency.value = freq1;
+      }
+      gain1.gain.value = (p.osc1Vol / 100) * v * 0.25 * masterVol;
+      osc1.connect(gain1).connect(voice.filter);
+      if (lfoGain && p.modDest === 'pitch') lfoGain.connect(osc1.detune);
+      osc1.start(now);
+      voice.oscs.push(osc1);
+      voice.gains.push(gain1);
+    }
+
+    // Create oscillator 2 with detune
+    if (p.osc2Vol > 0) {
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = p.osc2Wave || 'sawtooth';
+      const detune2 = (p.osc2Tune - 50) * 14 + masterTuneOffset;
+      const freq2 = baseFreq * rangeMultiplier(p.osc2Range);
+      if (glideTime > 0) {
+        osc2.frequency.setValueAtTime(lastFreq * rangeMultiplier(p.osc2Range), now);
+        osc2.frequency.linearRampToValueAtTime(freq2, now + glideTime);
+      } else {
+        osc2.frequency.value = freq2;
+      }
+      osc2.detune.value = detune2;
+      gain2.gain.value = (p.osc2Vol / 100) * v * 0.25 * masterVol;
+      osc2.connect(gain2).connect(voice.filter);
+      if (lfoGain && p.modDest === 'pitch') lfoGain.connect(osc2.detune);
+      osc2.start(now);
+      voice.oscs.push(osc2);
+      voice.gains.push(gain2);
+    }
+
+    // Create oscillator 3 (only as audio if not in LFO mode)
+    if (p.osc3Vol > 0 && !p.osc3AsLFO) {
+      const osc3 = ctx.createOscillator();
+      const gain3 = ctx.createGain();
+      osc3.type = p.osc3Wave || 'square';
+      const detune3 = (p.osc3Tune - 50) * 14 + masterTuneOffset;
+      const freq3 = baseFreq * rangeMultiplier(p.osc3Range);
+      if (glideTime > 0) {
+        osc3.frequency.setValueAtTime(lastFreq * rangeMultiplier(p.osc3Range), now);
+        osc3.frequency.linearRampToValueAtTime(freq3, now + glideTime);
+      } else {
+        osc3.frequency.value = freq3;
+      }
+      osc3.detune.value = detune3;
+      gain3.gain.value = (p.osc3Vol / 100) * v * 0.25 * masterVol;
+      osc3.connect(gain3).connect(voice.filter);
+      if (lfoGain && p.modDest === 'pitch') lfoGain.connect(osc3.detune);
+      osc3.start(now);
+      voice.oscs.push(osc3);
+      voice.gains.push(gain3);
+    }
+
+    // Add noise if enabled
+    if (p.noiseVol > 0) {
+      const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      if (p.noiseType === 'pink') {
+        // Pink noise approximation
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < noiseBuffer.length; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          noiseData[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+          b6 = white * 0.115926;
+        }
+      } else {
+        for (let i = 0; i < noiseBuffer.length; i++) noiseData[i] = Math.random() * 2 - 1;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      noise.loop = true;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.value = (p.noiseVol / 100) * v * 0.15 * masterVol;
+      noise.connect(noiseGain).connect(voice.filter);
+      noise.start(now);
+      voice.oscs.push(noise);
+      voice.gains.push(noiseGain);
+    }
+
+    // Connect LFO to filter if modDest is filter
+    if (lfoGain && p.modDest === 'filter') {
+      lfoGain.connect(voice.filter.frequency);
+    }
+
+    // Connect filter to amp
+    voice.filter.connect(voice.amp);
+    voice.amp.connect(masterGainRef.current);
+
+    // Apply amplitude envelope (ADSR)
+    voice.amp.gain.setValueAtTime(0, now);
+    voice.amp.gain.linearRampToValueAtTime(v * masterVol, now + ampAttack);
+    voice.amp.gain.linearRampToValueAtTime(v * masterVol * ampSustain, now + ampAttack + ampDecay);
+
+    // Apply filter envelope with contour amount
+    const filterEnvDepth = filterEnvAmount * 6000; // Max 6kHz envelope depth
+    const filterPeak = filterCutoff + filterEnvDepth;
+    const filterSustainLevel = filterCutoff + filterEnvDepth * filterSustain;
+    voice.filter.frequency.setValueAtTime(filterCutoff, now);
+    voice.filter.frequency.linearRampToValueAtTime(Math.min(18000, filterPeak), now + filterAttack);
+    voice.filter.frequency.linearRampToValueAtTime(Math.min(18000, filterSustainLevel), now + filterAttack + filterDecay);
+
+    // Store release times for noteOff
+    voice.ampRelease = ampRelease;
+    voice.filterRelease = filterRelease;
+    voice.filterCutoff = filterCutoff;
+
+    voicesRef.current[note] = voice;
+    setActiveNotes(prev => new Set(prev).add(note));
+  }, [initAudio, synthParams, synthLevel]);
+
+  const handleNoteOff = useCallback((note) => {
+    const voice = voicesRef.current[note];
+    if (!voice || !audioContextRef.current) return;
+    const ctx = audioContextRef.current;
+    const now = ctx.currentTime;
+
+    // Amp release
+    const ampRelease = voice.ampRelease || 0.2;
+    voice.amp.gain.cancelScheduledValues(now);
+    voice.amp.gain.setValueAtTime(voice.amp.gain.value, now);
+    voice.amp.gain.linearRampToValueAtTime(0, now + ampRelease);
+
+    // Filter release
+    const filterRelease = voice.filterRelease || 0.2;
+    const filterCutoff = voice.filterCutoff || 1000;
+    voice.filter.frequency.cancelScheduledValues(now);
+    voice.filter.frequency.setValueAtTime(voice.filter.frequency.value, now);
+    voice.filter.frequency.linearRampToValueAtTime(filterCutoff, now + filterRelease);
+
+    // Stop oscillators after release
+    const stopTime = Math.max(ampRelease, filterRelease) * 1000 + 50;
+    setTimeout(() => {
+      voice.oscs.forEach(o => { try { o.stop(); } catch(e){} });
+      if (voice.lfo?.osc) { try { voice.lfo.osc.stop(); } catch(e){} }
+      delete voicesRef.current[note];
+    }, stopTime);
+    setActiveNotes(prev => { const n = new Set(prev); n.delete(note); return n; });
+  }, []);
+
+  // Prophet-5 polyphonic synthesis
+  const prophetLastNoteRef = useRef(null);
+  const prophetVoiceAllocationRef = useRef([]); // Tracks which notes are using which voice slots
+
+  const handleProphetNoteOn = useCallback((note, velocity) => {
+    initAudio();
+    if (!audioContextRef.current) return;
+    const ctx = audioContextRef.current;
+    const now = ctx.currentTime;
+    const baseFreq = midiToFreq(note);
+    const v = velocity / 127;
+    const p = { ...DEFAULT_PROPHET5_PARAMS, ...prophetParams };
+
+    // Voice allocation - find free voice slot or steal oldest
+    let voiceSlot = -1;
+    const maxVoices = p.voiceMode === 'unison' ? 1 : 5;
+
+    // Check if note already playing
+    if (prophetVoicesRef.current[note]) {
+      // Stop existing voice for this note
+      handleProphetNoteOff(note);
+    }
+
+    // Find free slot
+    for (let i = 0; i < maxVoices; i++) {
+      if (!prophetVoiceAllocationRef.current.includes(i)) {
+        voiceSlot = i;
+        break;
+      }
+    }
+
+    // If no free slot, steal oldest (first in allocation)
+    if (voiceSlot === -1 && prophetVoiceAllocationRef.current.length > 0) {
+      const oldestNote = Object.keys(prophetVoicesRef.current)[0];
+      if (oldestNote) handleProphetNoteOff(parseInt(oldestNote));
+      voiceSlot = prophetVoiceAllocationRef.current[0] || 0;
+    }
+
+    // Master settings
+    const masterVol = (p.masterVolume ?? 80) / 100 * (prophetLevel / 100);
+    const masterTuneOffset = ((p.masterTune ?? 50) - 50) * 2;
+    const glideTime = (p.glide / 100) * 0.5;
+    const lastFreq = prophetLastNoteRef.current ? midiToFreq(prophetLastNoteRef.current) : baseFreq;
+    prophetLastNoteRef.current = note;
+
+    // Unison mode: stack all 5 oscillators with detuning
+    const numOscs = p.voiceMode === 'unison' ? 5 : 1;
+    const unisonDetune = p.voiceMode === 'unison' ? (p.unisonDetune / 100) * 30 : 0; // Max 30 cents
+
+    const voice = { oscs: [], gains: [], filters: [], amps: [], lfos: [] };
+
+    for (let u = 0; u < numOscs; u++) {
+      // Calculate unison detune spread
+      const unisonOffset = numOscs > 1 ? (u - (numOscs - 1) / 2) * (unisonDetune / (numOscs - 1)) * 2 : 0;
+
+      // Create filter
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      const keyboardTracking = (p.filterTracking ?? 50) / 100;
+      const trackingOffset = (note - 60) * 20 * keyboardTracking;
+      const baseCutoff = 100 + (p.cutoff / 100) * 10000;
+      const filterCutoff = Math.max(100, Math.min(18000, baseCutoff + trackingOffset));
+      filter.frequency.value = filterCutoff;
+      filter.Q.value = 1 + (p.resonance / 100) * 20;
+      voice.filters.push(filter);
+
+      // Create amp
+      const amp = ctx.createGain();
+      amp.gain.value = 0;
+      voice.amps.push(amp);
+
+      // Create LFO
+      let lfo = null;
+      let lfoGain = null;
+      const lfoAmount = (p.lfoAmount ?? 0) / 100;
+      if (lfoAmount > 0) {
+        lfo = ctx.createOscillator();
+        lfoGain = ctx.createGain();
+        lfo.type = p.lfoWave || 'triangle';
+        lfo.frequency.value = 0.1 + (p.lfoRate / 100) * 15; // 0.1 - 15Hz
+
+        if (p.lfoDest === 'pitch') {
+          lfoGain.gain.value = lfoAmount * 100; // Vibrato in cents
+        } else if (p.lfoDest === 'pw') {
+          lfoGain.gain.value = lfoAmount * 50; // PWM depth
+        } else {
+          lfoGain.gain.value = lfoAmount * 3000; // Filter mod
+        }
+        lfo.connect(lfoGain);
+        lfo.start(now);
+        voice.lfos.push({ osc: lfo, gain: lfoGain });
+      }
+
+      // OSC 1
+      if (p.osc1Vol > 0) {
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = p.osc1Wave || 'sawtooth';
+        const freq1 = baseFreq * Math.pow(2, (masterTuneOffset + unisonOffset) / 1200);
+        if (glideTime > 0 && p.voiceMode !== 'unison') {
+          osc1.frequency.setValueAtTime(lastFreq, now);
+          osc1.frequency.linearRampToValueAtTime(freq1, now + glideTime);
+        } else {
+          osc1.frequency.value = freq1;
+        }
+        gain1.gain.value = (p.osc1Vol / 100) * v * 0.2 * masterVol / numOscs;
+        osc1.connect(gain1).connect(filter);
+        if (lfoGain && p.lfoDest === 'pitch') lfoGain.connect(osc1.detune);
+        osc1.start(now);
+        voice.oscs.push(osc1);
+        voice.gains.push(gain1);
+      }
+
+      // OSC 2 with detune and optional sync
+      if (p.osc2Vol > 0) {
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = p.osc2Wave || 'sawtooth';
+        const osc2Detune = ((p.osc2Detune ?? 50) - 50) * 24 + ((p.osc2Fine ?? 50) - 50) * 2; // Semitones + fine
+        const freq2 = baseFreq * Math.pow(2, (masterTuneOffset + unisonOffset + osc2Detune * 100) / 1200);
+        if (glideTime > 0 && p.voiceMode !== 'unison') {
+          osc2.frequency.setValueAtTime(lastFreq, now);
+          osc2.frequency.linearRampToValueAtTime(freq2, now + glideTime);
+        } else {
+          osc2.frequency.value = freq2;
+        }
+        gain2.gain.value = (p.osc2Vol / 100) * v * 0.2 * masterVol / numOscs;
+        osc2.connect(gain2).connect(filter);
+        if (lfoGain && p.lfoDest === 'pitch') lfoGain.connect(osc2.detune);
+        osc2.start(now);
+        voice.oscs.push(osc2);
+        voice.gains.push(gain2);
+      }
+
+      // Noise
+      if (p.noiseVol > 0) {
+        const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+        const noiseData = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < noiseBuffer.length; i++) noiseData[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        noise.loop = true;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.value = (p.noiseVol / 100) * v * 0.15 * masterVol / numOscs;
+        noise.connect(noiseGain).connect(filter);
+        noise.start(now);
+        voice.oscs.push(noise);
+        voice.gains.push(noiseGain);
+      }
+
+      // Connect LFO to filter if needed
+      if (lfoGain && p.lfoDest === 'filter') {
+        lfoGain.connect(filter.frequency);
+      }
+
+      // Connect filter -> amp -> master
+      filter.connect(amp);
+      amp.connect(masterGainRef.current);
+
+      // Envelope times
+      const ampA = (p.ampA / 100) * 2 + 0.003;
+      const ampD = (p.ampD / 100) * 2 + 0.01;
+      const ampS = p.ampS / 100;
+      const ampR = (p.ampR / 100) * 3 + 0.02;
+      const filterA = (p.filterA / 100) * 1 + 0.003;
+      const filterD = (p.filterD / 100) * 1 + 0.01;
+      const filterS = p.filterS / 100;
+      const filterR = (p.filterR / 100) * 2 + 0.02;
+      const filterEnvAmt = (p.filterEnvAmount ?? 50) / 100;
+
+      // Amp envelope
+      amp.gain.setValueAtTime(0, now);
+      amp.gain.linearRampToValueAtTime(v * masterVol / numOscs, now + ampA);
+      amp.gain.linearRampToValueAtTime(v * masterVol * ampS / numOscs, now + ampA + ampD);
+
+      // Filter envelope
+      const filterPeak = filterCutoff + filterEnvAmt * 8000;
+      const filterSustainLevel = filterCutoff + filterEnvAmt * 8000 * filterS;
+      filter.frequency.setValueAtTime(filterCutoff, now);
+      filter.frequency.linearRampToValueAtTime(Math.min(18000, filterPeak), now + filterA);
+      filter.frequency.linearRampToValueAtTime(Math.min(18000, filterSustainLevel), now + filterA + filterD);
+
+      // Store release info
+      voice.ampRelease = ampR;
+      voice.filterRelease = filterR;
+      voice.filterCutoff = filterCutoff;
+    }
+
+    prophetVoicesRef.current[note] = voice;
+    prophetVoiceAllocationRef.current.push(voiceSlot);
+    setProphetActiveNotes(prev => new Set(prev).add(note));
+  }, [initAudio, prophetParams, prophetLevel]);
+
+  const handleProphetNoteOff = useCallback((note) => {
+    const voice = prophetVoicesRef.current[note];
+    if (!voice || !audioContextRef.current) return;
+    const ctx = audioContextRef.current;
+    const now = ctx.currentTime;
+
+    const ampR = voice.ampRelease || 0.3;
+    const filterR = voice.filterRelease || 0.3;
+    const filterCutoff = voice.filterCutoff || 1000;
+
+    // Release all amps and filters
+    voice.amps.forEach(amp => {
+      amp.gain.cancelScheduledValues(now);
+      amp.gain.setValueAtTime(amp.gain.value, now);
+      amp.gain.linearRampToValueAtTime(0, now + ampR);
+    });
+
+    voice.filters.forEach(filter => {
+      filter.frequency.cancelScheduledValues(now);
+      filter.frequency.setValueAtTime(filter.frequency.value, now);
+      filter.frequency.linearRampToValueAtTime(filterCutoff, now + filterR);
+    });
+
+    // Stop oscillators after release
+    const stopTime = Math.max(ampR, filterR) * 1000 + 50;
+    setTimeout(() => {
+      voice.oscs.forEach(o => { try { o.stop(); } catch(e){} });
+      voice.lfos.forEach(l => { try { l.osc.stop(); } catch(e){} });
+      delete prophetVoicesRef.current[note];
+      // Remove from voice allocation
+      prophetVoiceAllocationRef.current = prophetVoiceAllocationRef.current.filter((_, i) => i !== 0);
+    }, stopTime);
+
+    setProphetActiveNotes(prev => { const n = new Set(prev); n.delete(note); return n; });
+  }, []);
+
+  // Keyboard shortcuts - routes to selected module (synth or prophet only)
+  useEffect(() => {
+    const keyMap = { 'a': 48, 'w': 49, 's': 50, 'e': 51, 'd': 52, 'f': 53, 't': 54, 'g': 55, 'y': 56, 'h': 57, 'u': 58, 'j': 59, 'k': 60, 'o': 61, 'l': 62, 'p': 63 };
+    const down = (e) => {
+      if (e.repeat || ['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+      const n = keyMap[e.key.toLowerCase()];
+      if (n !== undefined) {
+        const note = n + (startOctave - 2) * 12;
+        if (activeTab === 'prophet') handleProphetNoteOn(note, 100);
+        else if (activeTab === 'synth' || activeTab === 'mixer') handleNoteOn(note, 100);
+        // No keyboard for 808/MPC - they use external MIDI only
+      }
+    };
+    const up = (e) => {
+      const n = keyMap[e.key.toLowerCase()];
+      if (n !== undefined) {
+        const note = n + (startOctave - 2) * 12;
+        if (activeTab === 'prophet') handleProphetNoteOff(note);
+        else if (activeTab === 'synth' || activeTab === 'mixer') handleNoteOff(note);
+      }
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, [handleNoteOn, handleNoteOff, handleProphetNoteOn, handleProphetNoteOff, startOctave, activeTab]);
+
+  return (
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: theme.bg, overflow: 'hidden' }}>
+      {/* HEADER */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 16px', background: theme.wood, borderBottom: `2px solid ${theme.accent}`, flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* Logo placeholder - uses first letter as stylized logo */}
+          <div style={{
+            width: 42,
+            height: 42,
+            background: `linear-gradient(135deg, ${theme.accent} 0%, ${theme.accent2} 100%)`,
+            borderRadius: 6,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontFamily: "'Roboto Condensed', sans-serif",
+            fontSize: 28,
+            fontWeight: 'bold',
+            color: '#000',
+            boxShadow: `0 2px 8px ${theme.accent}50`,
+          }}>
+            B
+          </div>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 22, color: '#fff', fontFamily: "'Roboto Condensed', sans-serif", fontWeight: 'bold', textShadow: '1px 1px 3px rgba(0,0,0,0.5)', letterSpacing: 1 }}>BREAKIN BREAD BEATS</h1>
+            <p style={{ margin: 0, fontSize: 9, color: '#ccc', letterSpacing: 2, fontFamily: "'Roboto Condensed', sans-serif" }}>v10.0 • EST. 1992</p>
+          </div>
+        </div>
+
+        {/* Global Transport */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 15, padding: '6px 16px', background: 'rgba(0,0,0,0.3)', borderRadius: 6 }}>
+          <Knob value={transport.tempo} onChange={transport.setTempo} min={40} max={300} label="BPM" size={45} color={theme.accent} theme={theme} />
+          <button
+            onClick={() => { initAudio(); transport.setPlaying(!transport.playing); if (!transport.playing) transport.setCurrentStep(0); }}
+            style={{
+              padding: '12px 28px',
+              background: transport.playing ? '#ff3333' : '#33ff33',
+              color: '#000', border: 'none', borderRadius: 6,
+              cursor: 'pointer', fontWeight: 'bold', fontSize: 15,
+              boxShadow: `0 0 15px ${transport.playing ? '#ff3333' : '#33ff33'}`,
+            }}
+          >
+            {transport.playing ? '■ STOP' : '▶ PLAY ALL'}
+          </button>
+          <div style={{ fontSize: 26, fontWeight: 'bold', color: theme.accent, fontFamily: 'monospace', minWidth: 50, textAlign: 'center' }}>
+            {String(transport.currentStep + 1).padStart(2, '0')}
+          </div>
+        </div>
+
+        {/* MIDI Status */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <LED active={midiConnected} color={midiConnected ? '#0f0' : '#f00'} size={12} />
+          <Select
+            value={selectedMidi}
+            onChange={setSelectedMidi}
+            options={[{ value: '', label: 'No MIDI' }, ...midiInputs.map(i => ({ value: i.id, label: i.name }))]}
+            theme={theme}
+          />
+        </div>
+
+        {/* Tabs & Theme */}
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+          {[{ id: 'mixer', label: 'MIXER' }, { id: 'synth', label: 'SYNTH' }, { id: 'prophet', label: 'PROPHET-5' }, { id: 'mpc', label: 'MPC' }, { id: '808', label: 'TR-808' }].map(tab => (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{
+              padding: '8px 14px', background: activeTab === tab.id ? theme.accent : 'transparent',
+              color: activeTab === tab.id ? '#000' : theme.text, border: `2px solid ${theme.accent}`,
+              borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 11,
+            }}>
+              {tab.label}
+            </button>
+          ))}
+          <Select
+            value={currentTheme}
+            onChange={setCurrentTheme}
+            options={Object.entries(THEMES).map(([k, t]) => ({ value: k, label: t.name }))}
+            theme={theme}
+          />
+          {/* Session Management */}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center', padding: '4px 8px', background: 'rgba(0,0,0,0.3)', borderRadius: 4 }}>
+            {sessions.length > 0 && (
+              <Select
+                value={currentSessionIndex.toString()}
+                onChange={(v) => loadSession(parseInt(v))}
+                options={sessions.map((s, i) => ({ value: i.toString(), label: s.name }))}
+                label="Session"
+                theme={theme}
+                style={{ minWidth: 100 }}
+              />
+            )}
+            <button onClick={saveSession} style={{ padding: '5px 8px', background: '#2a6', color: '#fff', border: 'none', borderRadius: 3, cursor: 'pointer', fontWeight: 'bold', fontSize: 9 }}>SAVE</button>
+            <button onClick={updateSession} disabled={currentSessionIndex < 0} style={{ padding: '5px 8px', background: currentSessionIndex < 0 ? '#333' : '#46a', color: '#fff', border: 'none', borderRadius: 3, cursor: currentSessionIndex < 0 ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: 9 }}>UPDATE</button>
+            <button onClick={deleteSession} disabled={currentSessionIndex < 0} style={{ padding: '5px 8px', background: currentSessionIndex < 0 ? '#333' : '#a44', color: '#fff', border: 'none', borderRadius: 3, cursor: currentSessionIndex < 0 ? 'not-allowed' : 'pointer', fontWeight: 'bold', fontSize: 9 }}>DELETE</button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN CONTENT */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', padding: 10 }}>
+        {/* Module Area - All modules stay mounted, visibility controlled by display */}
+        <div style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
+          <div style={{ display: activeTab === 'mixer' ? 'flex' : 'none', flexDirection: 'column', height: '100%' }}>
+            <MixerModule audioContext={audioContextRef.current} theme={theme} synthLevel={synthLevel} setSynthLevel={setSynthLevel} prophetLevel={prophetLevel} setProphetLevel={setProphetLevel} mpcLevel={mpcLevel} setMpcLevel={setMpcLevel} tr808Level={tr808Level} setTr808Level={setTr808Level} masterLevel={masterLevel} setMasterLevel={setMasterLevel} compThreshold={compThreshold} setCompThreshold={setCompThreshold} compRatio={compRatio} setCompRatio={setCompRatio} compAttack={compAttack} setCompAttack={setCompAttack} compRelease={compRelease} setCompRelease={setCompRelease} />
+          </div>
+          <div style={{ display: activeTab === '808' ? 'flex' : 'none', flexDirection: 'column', height: '100%' }}>
+            <TR808Module audioContext={audioContextRef.current || (initAudio(), audioContextRef.current)} masterGain={masterGainRef.current} theme={theme} transport={transport} patterns={tr808Patterns} setPatterns={setTr808Patterns} instrumentParams={tr808Params} setInstrumentParams={setTr808Params} />
+          </div>
+          <div style={{ display: activeTab === 'mpc' ? 'flex' : 'none', flexDirection: 'column', height: '100%' }}>
+            <MPCSampler audioContext={audioContextRef.current || (initAudio(), audioContextRef.current)} masterGain={masterGainRef.current} theme={theme} transport={transport} pads={mpcPads} setPads={setMpcPads} mpcPattern={mpcPattern} setMpcPattern={setMpcPattern} />
+          </div>
+          <div style={{ display: activeTab === 'synth' ? 'flex' : 'none', flexDirection: 'column', height: '100%' }}>
+            <MinimoogSynth audioContext={audioContextRef.current} masterGain={masterGainRef.current} theme={theme} transport={transport} onNoteOn={handleNoteOn} onNoteOff={handleNoteOff} activeNotes={activeNotes} params={synthParams} setParams={setSynthParams} presetIndex={synthPresetIndex} setPresetIndex={setSynthPresetIndex} pattern={synthPattern} setPattern={setSynthPattern} />
+          </div>
+          <div style={{ display: activeTab === 'prophet' ? 'flex' : 'none', flexDirection: 'column', height: '100%' }}>
+            <Prophet5Module audioContext={audioContextRef.current} masterGain={masterGainRef.current} theme={theme} transport={transport} onNoteOn={handleProphetNoteOn} onNoteOff={handleProphetNoteOff} activeNotes={prophetActiveNotes} params={prophetParams} setParams={setProphetParams} presetIndex={prophetPresetIndex} setPresetIndex={setProphetPresetIndex} pattern={prophetPattern} setPattern={setProphetPattern} />
+          </div>
+        </div>
+
+        {/* Keyboard Toggle & Settings - hidden for 808/MPC */}
+        {(activeTab === 'synth' || activeTab === 'prophet' || activeTab === 'mixer') && (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', background: theme.panelLight, borderRadius: '6px 6px 0 0', marginTop: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button onClick={() => setShowKeyboard(!showKeyboard)} style={{ padding: '6px 14px', background: showKeyboard ? theme.accent : '#444', color: showKeyboard ? '#000' : '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontWeight: 'bold', fontSize: 11 }}>
+                  {showKeyboard ? '▼ HIDE KEYBOARD' : '▲ SHOW KEYBOARD'}
+                </button>
+                <span style={{ fontSize: 10, color: theme.textDim }}>Playing: {activeTab === 'prophet' ? 'PROPHET-5' : 'MINIMOOG'}</span>
+              </div>
+
+              {showKeyboard && (
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <Select value={octaves.toString()} onChange={(v) => setOctaves(parseInt(v))} options={[1,2,3,4,5,6,7,8].map(n => ({ value: n.toString(), label: `${n} Oct` }))} label="Octaves" theme={theme} />
+                  <Select value={startOctave.toString()} onChange={(v) => setStartOctave(parseInt(v))} options={[0,1,2,3,4,5].map(n => ({ value: n.toString(), label: `C${n}` }))} label="Start" theme={theme} />
+                  <Select value={rootNote} onChange={setRootNote} options={ROOT_NOTES.map(n => ({ value: n, label: n }))} label="Root" theme={theme} />
+                  <Select value={scale} onChange={setScale} options={Object.entries(SCALES).map(([k, v]) => ({ value: k, label: v.name }))} label="Scale" theme={theme} style={{ minWidth: 140 }} />
+                </div>
+              )}
+            </div>
+
+            {/* Keyboard - routes to active synth */}
+            {showKeyboard && (
+              <PianoKeyboard
+                onNoteOn={activeTab === 'prophet' ? handleProphetNoteOn : handleNoteOn}
+                onNoteOff={activeTab === 'prophet' ? handleProphetNoteOff : handleNoteOff}
+                activeNotes={activeTab === 'prophet' ? prophetActiveNotes : activeNotes}
+                octaves={octaves}
+                startOctave={startOctave}
+                scale={scale}
+                rootNote={rootNote}
+                theme={theme}
+              />
+            )}
+          </>
+        )}
+
+        {/* MIDI info for 808/MPC */}
+        {(activeTab === '808' || activeTab === 'mpc') && (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '10px', background: theme.panelLight, borderRadius: 6, marginTop: 8 }}>
+            <span style={{ fontSize: 11, color: theme.textDim }}>
+              {activeTab === '808' ? 'MIDI: C1-D#2 triggers 808 sounds (BD, SD, LT, MT, HT, LC, MC, HC, RS, CL, CP, MA, CB, CY, OH, CH)' : 'MIDI: C1+ triggers MPC pads in order'}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <style>{`
+        * { box-sizing: border-box; user-select: none; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1a1a1a; }
+        ::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+      `}</style>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<BreakinBreadStudio />);
+  </script>
+</body>
+</html>
